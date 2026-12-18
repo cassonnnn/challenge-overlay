@@ -35,7 +35,7 @@ Actions: set the ghost for the current map (keys or a dial), Blood Moon, undo, r
 
 ## Updates
 
-The app updates itself. It checks for a new version when it starts and every few hours, downloads it in the background, and installs it the next time you quit, so it never interrupts a stream. To update straight away, right-click the tray icon and choose **Restart to update**.
+The app updates itself. It checks for a new version when it starts and every few hours, downloads it in the background, and installs it the next time you quit, so it never interrupts a stream. When a new version is ready, a banner appears at the top of the control panel with a **Restart and update** button if you want it straight away. The same option is in the tray icon's menu.
 
 The Stream Deck plugin does not update itself. If a release includes a new plugin file, download it and double-click it.
 
