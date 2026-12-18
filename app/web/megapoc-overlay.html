@@ -31,7 +31,7 @@
       --scale: 1;
       --align: left;
       --justify: flex-start;
-      --rows: 14;
+      --rows: 17;
       --col-gap: 40px;
 
       /* Sizes */
@@ -198,7 +198,7 @@
     <div class="content">
       <div id="title" class="title">!MEGAPOC</div>
       <div id="scores" class="scores">
-        <div id="bestRow" class="score best"><span id="bestLabel">BEST: </span><span id="bestValue">0/14</span></div>
+        <div id="bestRow" class="score best"><span id="bestLabel">BEST: </span><span id="bestValue">0/17</span></div>
         <div id="currentRow" class="score current"><span id="currentLabel">CURRENT: </span><span id="currentValue">0</span></div>
       </div>
       <ul id="maps" class="maps"></ul>
@@ -212,7 +212,7 @@
 
       const defaults = {
         title: "!MEGAPOC",
-        best: "0/14",
+        best: "0/17",
         current: "0",
         font: "Concert One",
         colors: {
@@ -226,6 +226,7 @@
         style: { ...Shared.styleDefaults },
         maps: [
           { name: "POINT HOPE", ghost: "", status: "current", color: "", bloodMoon: false },
+          { name: "POINT HOPE (R)", ghost: "", status: "default", color: "", bloodMoon: false },
           { name: "WOODWIND", ghost: "", status: "default", color: "", bloodMoon: false },
           { name: "TANGLEWOOD", ghost: "", status: "default", color: "", bloodMoon: false },
           { name: "EDGEFIELD", ghost: "", status: "default", color: "", bloodMoon: false },
@@ -234,7 +235,9 @@
           { name: "WILLOW", ghost: "", status: "default", color: "", bloodMoon: false },
           { name: "GRAFTON", ghost: "", status: "default", color: "", bloodMoon: false },
           { name: "BLEASDALE", ghost: "", status: "default", color: "", bloodMoon: false },
-          { name: "RESTRICTED", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "PRISON (R)", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "SUNNY (R)", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "BROWNSTONE (R)", ghost: "", status: "default", color: "", bloodMoon: false },
           { name: "MAPLE", ghost: "", status: "default", color: "", bloodMoon: false },
           { name: "PRISON", ghost: "", status: "default", color: "", bloodMoon: false },
           { name: "SUNNY", ghost: "", status: "default", color: "", bloodMoon: false },
