@@ -1,7 +1,7 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "Challenge Overlay",
-  "Version": "1.1.0.0",
+  "Version": "1.1.1.0",
   "Author": "Challenge Overlay",
   "Description": "Controls the Challenge Overlay app from your Stream Deck: set the ghost for the map you are on, toggle Blood Moon, undo, randomise maps and end runs.",
   "UUID": "com.challenge-overlay.controls",
