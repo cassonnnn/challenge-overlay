@@ -325,6 +325,21 @@
       font-size: 13px;
       line-height: 1.4;
     }
+    .update-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      border: 1px solid #1c571c;
+      border-radius: 6px;
+      background: #e6f3e6;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .update-banner strong { display: block; }
+    .update-banner button { flex: none; }
     .panel-head {
       display: flex;
       align-items: flex-start;
@@ -442,6 +457,14 @@
 <div class="app">
  <div class="panel-scroll">
   <main class="panel">
+    <div class="update-banner" id="updateBanner" hidden>
+      <div>
+        <strong id="updateTitle">A new version is ready</strong>
+        It installs by itself the next time you quit. Updating now restarts the app: the stream overlay stays on screen but stops changing for about half a minute.
+      </div>
+      <button type="button" class="primary" id="updateNow">Restart and update</button>
+    </div>
+
     <div class="panel-head">
       <div>
         <h1>Challenge Overlay</h1>
@@ -780,9 +803,33 @@
         await loadState();
         if (JSON.stringify(state) !== before) renderAll();
         refreshProfiles();
+        refreshUpdateBanner();
         if (!document.querySelector('[data-pane="history"]').hidden) refreshHistory();
         if (!document.querySelector('[data-pane="profiles"]').hidden) refreshBackups();
       }
+
+      // ---------- app updates ----------
+      // The app downloads a newer version of itself in the background. Once it
+      // is ready, a banner offers to install it now instead of at the next quit.
+
+      async function refreshUpdateBanner() {
+        const status = await api("/status");
+        const version = status?.update || "";
+        document.getElementById("updateBanner").hidden = !version;
+        if (version) document.getElementById("updateTitle").textContent = `Version ${version} is ready`;
+      }
+
+      document.getElementById("updateNow").addEventListener("click", async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        button.textContent = "Restarting…";
+        await flushSaves();
+        const result = await api("/update", { action: "install" });
+        if (result?.ok) return;
+        button.disabled = false;
+        button.textContent = "Restart and update";
+        flash(result?.error || "Could not start the update");
+      });
 
 
       function setNextMapCurrent(completedIndex = null) {
@@ -2192,6 +2239,7 @@
         setUpTabs();
         await saveState("");
         listenForOutsideChanges();
+        refreshUpdateBanner();
       })();
     })();
   </script>

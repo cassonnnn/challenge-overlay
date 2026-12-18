@@ -131,6 +131,8 @@ function statusNow() {
     version: app.getVersion(),
     profile: loadProfiles().active,
     canUndo: undoAvailable(),
+    // A newer version that is downloaded and waiting, or "" when there is none.
+    update: updateReady,
     // True when running on a throwaway data folder, so tests can refuse to
     // touch a real setup.
     testMode: Boolean(process.env.CHALLENGE_OVERLAY_DATA),
@@ -483,7 +485,8 @@ const POST_ROUTES = {
   "/profiles": handleProfiles,
   "/history": handleHistory,
   "/backups": handleBackups,
-  "/action": handleAction
+  "/action": handleAction,
+  "/update": handleUpdate
 };
 
 const GET_ROUTES = {
@@ -639,8 +642,14 @@ function checkForUpdates(manual) {
 }
 
 function startUpdates() {
-  // Only the installed app updates itself, never a dev run or a test copy.
-  if (!app.isPackaged || process.env.CHALLENGE_OVERLAY_DATA) return;
+  if (process.env.CHALLENGE_OVERLAY_DATA) {
+    // A test copy never updates, but it can pretend a version is waiting so
+    // the control panel's banner can be checked.
+    updateReady = shortText(process.env.CHALLENGE_OVERLAY_FAKE_UPDATE, 20);
+    return;
+  }
+  // Only the installed app updates itself, never a dev run.
+  if (!app.isPackaged) return;
   try {
     updater = require("electron-updater").autoUpdater;
   } catch {
@@ -658,9 +667,11 @@ function startUpdates() {
   updater.on("update-downloaded", info => {
     updateReady = info.version;
     if (tray) tray.setContextMenu(buildTrayMenu());
+    // Open control panels look again and show their banner.
+    announceChange();
     trayNote(
       `Version ${info.version} is ready`,
-      "It installs the next time you quit. To update now, right-click the tray icon and choose Restart to update."
+      "It installs the next time you quit. To update now, use the button in the controls or the tray menu."
     );
   });
   // Being offline is not worth interrupting anyone for, unless they asked.
@@ -677,6 +688,15 @@ function restartToUpdate() {
   quitting = true;
   // Installs without questions, then opens the app again.
   updater.quitAndInstall(true, true);
+}
+
+// The control panel's "Restart and update" button.
+function handleUpdate(body) {
+  if (body.action !== "install") return { ok: false, error: "Unknown request" };
+  if (!updater || !updateReady) return { ok: false, error: "No update is ready to install" };
+  // Answer the page first, then restart.
+  setTimeout(restartToUpdate, 300);
+  return { ok: true };
 }
 
 // ---------- tray ----------
