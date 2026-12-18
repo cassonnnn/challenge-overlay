@@ -22,8 +22,14 @@
       "web/**/*"
     ],
     "extraFiles": [
-      { "from": "web/fonts/licences", "to": "licences/fonts" },
-      { "from": "web/fonts/LICENCES.txt", "to": "licences/fonts/_README.txt" }
+      {
+        "from": "web/fonts/licences",
+        "to": "licences/fonts"
+      },
+      {
+        "from": "web/fonts/LICENCES.txt",
+        "to": "licences/fonts/_README.txt"
+      }
     ],
     "win": {
       "target": "nsis",
@@ -42,5 +48,8 @@
   "devDependencies": {
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

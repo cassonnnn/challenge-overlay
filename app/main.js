@@ -42,6 +42,7 @@ const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const BACKUP_INTERVAL_MS = 10 * 60 * 1000;
 const BACKUPS_KEPT = 30;
 const HISTORY_KEPT = 5000;
+const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const startHidden = process.argv.includes("--hidden");
 
 // For testing: keep all data in another folder instead of the real one.
@@ -611,6 +612,73 @@ function createWindow(show) {
   });
 }
 
+// ---------- updates ----------
+// The installed app looks on GitHub Releases for a newer version. One that is
+// found downloads quietly in the background and is never installed mid-stream:
+// it goes in the next time the app is quit, or when "Restart to update" is
+// chosen from the tray.
+
+let updater = null;
+// The version that has been downloaded and is waiting to be installed.
+let updateReady = "";
+// True while a check was asked for from the tray, so its result gets a message.
+let manualCheck = false;
+
+function trayNote(title, content) {
+  if (tray) tray.displayBalloon({ title, content });
+}
+
+function checkForUpdates(manual) {
+  if (!updater) return;
+  if (updateReady) {
+    if (manual) trayNote(`Version ${updateReady} is ready`, "Choose Restart to update from this menu to install it.");
+    return;
+  }
+  manualCheck = manual;
+  updater.checkForUpdates().catch(() => {});
+}
+
+function startUpdates() {
+  // Only the installed app updates itself, never a dev run or a test copy.
+  if (!app.isPackaged || process.env.CHALLENGE_OVERLAY_DATA) return;
+  try {
+    updater = require("electron-updater").autoUpdater;
+  } catch {
+    return;
+  }
+
+  updater.on("update-available", info => {
+    if (manualCheck) trayNote("Update found", `Version ${info.version} is downloading in the background.`);
+    manualCheck = false;
+  });
+  updater.on("update-not-available", () => {
+    if (manualCheck) trayNote("You have the newest version", `${APP_NAME} ${app.getVersion()} is up to date.`);
+    manualCheck = false;
+  });
+  updater.on("update-downloaded", info => {
+    updateReady = info.version;
+    if (tray) tray.setContextMenu(buildTrayMenu());
+    trayNote(
+      `Version ${info.version} is ready`,
+      "It installs the next time you quit. To update now, right-click the tray icon and choose Restart to update."
+    );
+  });
+  // Being offline is not worth interrupting anyone for, unless they asked.
+  updater.on("error", () => {
+    if (manualCheck) trayNote("Could not check for updates", "Check your internet connection and try again.");
+    manualCheck = false;
+  });
+
+  checkForUpdates(false);
+  setInterval(() => checkForUpdates(false), UPDATE_CHECK_INTERVAL_MS);
+}
+
+function restartToUpdate() {
+  quitting = true;
+  // Installs without questions, then opens the app again.
+  updater.quitAndInstall(true, true);
+}
+
 // ---------- tray ----------
 
 function buildTrayMenu() {
@@ -637,9 +705,15 @@ function buildTrayMenu() {
         app.setLoginItemSettings({ openAtLogin: item.checked, args: ["--hidden"] });
       }
     });
+    if (updateReady) {
+      items.push({ label: `Restart to update to ${updateReady}`, click: restartToUpdate });
+    } else if (updater) {
+      items.push({ label: "Check for updates", click: () => checkForUpdates(true) });
+    }
     items.push({ type: "separator" });
   }
 
+  items.push({ label: `Version ${app.getVersion()}`, enabled: false });
   items.push({
     label: "Quit",
     click: () => {
@@ -684,6 +758,8 @@ if (!app.requestSingleInstanceLock()) {
       return;
     }
 
+    // Before the tray, so its menu knows whether updates are switched on.
+    startUpdates();
     createTray();
     createWindow(!startHidden);
   });
