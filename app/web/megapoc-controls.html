@@ -1,0 +1,2199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Challenge Overlay</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: #e7e7e7;
+      color: #202020;
+    }
+
+    /* Controls on the left, live preview on the right. */
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 820px) minmax(0, 1fr);
+      height: 100vh;
+    }
+    .panel-scroll {
+      min-width: 0;
+      padding: 24px;
+      overflow-y: auto;
+    }
+    .preview {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-left: 1px solid #999;
+    }
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: #f8f8f8;
+      border-bottom: 1px solid #aaa;
+      font-size: 14px;
+    }
+    .preview-bar select { width: auto; padding: 5px 8px; }
+    .preview-stage {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: #1b1b1f;
+    }
+    .preview-stage[data-bg="light"] { background: #f2f2f2; }
+    .preview-stage[data-bg="green"] { background: #00b140; }
+    .preview-stage[data-bg="checker"] {
+      background: repeating-conic-gradient(#3a3a40 0% 25%, #26262b 0% 50%) 0 0 / 24px 24px;
+    }
+    .preview-stage iframe {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 800px;
+      height: 1600px;
+      border: 0;
+      outline: 2px dashed rgba(128, 128, 128, .55);
+      transform-origin: top left;
+      pointer-events: none;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin: 0 0 18px;
+      border-bottom: 1px solid #bbb;
+    }
+    .tab {
+      margin-bottom: -1px;
+      padding: 9px 16px;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      border-radius: 6px 6px 0 0;
+      background: transparent;
+      color: #555;
+    }
+    .tab.active {
+      border-color: #bbb;
+      background: #fff;
+      color: #111;
+    }
+
+    .style-group {
+      margin-top: 8px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .style-group summary {
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .style-group[open] summary { border-bottom: 1px solid #ddd; }
+    .style-group .grid { padding: 12px; }
+    .style-group .group-reset { padding: 0 12px 12px; }
+    .style-group .group-reset button { padding: 5px 9px; font-size: 12px; font-weight: 400; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slider-row input[type="range"] { flex: 1; min-width: 0; }
+    .slider-row input[type="number"] {
+      width: 74px;
+      padding: 7px 8px;
+      border: 1px solid #aaa;
+      border-radius: 5px;
+      font: 14px Arial, sans-serif;
+    }
+    .slider-row .unit { width: 18px; color: #666; font-size: 13px; }
+    input[type="checkbox"].toggle { width: 20px; height: 20px; margin: 0; cursor: pointer; }
+    code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #e3e3e3;
+      font-size: 12px;
+      user-select: all;
+    }
+    .panel {
+      width: min(760px, 100%);
+      margin: 0 auto;
+      padding: 20px;
+      background: #f8f8f8;
+      border: 1px solid #aaa;
+      border-radius: 10px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.18);
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .subtitle { margin: 0 0 20px; color: #555; font-size: 14px; }
+    .section {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid #ccc;
+    }
+    .section h2 { margin: 0 0 12px; font-size: 17px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 170px minmax(0, 1fr);
+      gap: 10px 12px;
+      align-items: center;
+    }
+    label { font-weight: 700; font-size: 14px; }
+    input[type="text"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #aaa;
+      border-radius: 5px;
+      background: white;
+      font: 14px Arial, sans-serif;
+    }
+    input[type="color"] {
+      width: 52px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid #888;
+      border-radius: 5px;
+      background: white;
+      cursor: pointer;
+    }
+    .colour-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+
+    .autocomplete-note {
+      margin: 10px 0 0;
+      color: #666;
+      font-size: 12px;
+    }
+
+    .ghost-field-wrap {
+      position: relative;
+      min-width: 0;
+    }
+
+    .ghost-suggestions {
+      display: none;
+      position: absolute;
+      z-index: 100;
+      top: calc(100% + 3px);
+      left: 0;
+      right: 0;
+      max-height: 190px;
+      overflow-y: auto;
+      border: 1px solid #888;
+      border-radius: 5px;
+      background: #fff;
+      box-shadow: 0 5px 16px rgba(0,0,0,.22);
+    }
+
+    .ghost-suggestions.visible {
+      display: block;
+    }
+
+    .ghost-suggestion {
+      width: 100%;
+      padding: 8px 10px;
+      border: 0;
+      border-bottom: 1px solid #ddd;
+      border-radius: 0;
+      background: #fff;
+      color: #111;
+      text-align: left;
+      font-weight: 400;
+    }
+
+    .ghost-suggestion:last-child {
+      border-bottom: 0;
+    }
+
+    .ghost-suggestion:hover,
+    .ghost-suggestion.active {
+      background: #e8e8e8;
+    }
+    .hex {
+      width: 100px !important;
+      text-transform: uppercase;
+    }
+    .maps {
+      display: grid;
+      gap: 8px;
+    }
+    .map-row {
+      display: grid;
+      grid-template-columns: 34px minmax(120px, 1fr) minmax(120px, 1fr) 130px 46px 48px 70px;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      background: white;
+    }
+    .map-row input, .map-row select { min-width: 0; }
+    .map-row input[type="color"] { width: 42px; height: 32px; }
+
+    .bm-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #9b111e;
+      white-space: nowrap;
+    }
+
+    .bm-toggle input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .drag-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: stretch;
+      min-height: 34px;
+      border: 1px solid #aaa;
+      border-radius: 5px;
+      background: #f1f1f1;
+      color: #555;
+      font-size: 20px;
+      line-height: 1;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .drag-handle:active { cursor: grabbing; }
+
+    .map-row.dragging {
+      opacity: .45;
+    }
+
+    .map-row.drag-over {
+      outline: 2px dashed #555;
+      outline-offset: 2px;
+    }
+
+    button {
+      border: 1px solid #888;
+      border-radius: 5px;
+      padding: 8px 11px;
+      background: white;
+      color: #111;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #ededed; }
+    button.danger { color: #9b111e; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .status {
+      position: fixed;
+      left: 16px;
+      bottom: 14px;
+      z-index: 200;
+      padding: 7px 12px;
+      border-radius: 6px;
+      background: #267326;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0,0,0,.25);
+    }
+    .status:empty { display: none; }
+    .tip {
+      margin-top: 14px;
+      color: #555;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .profile-quick {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .profile-quick select { width: auto; max-width: 220px; }
+    .inline-row { display: flex; align-items: center; gap: 10px; }
+    .inline-row > input[type="text"] { flex: 1; min-width: 0; }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 400;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    h3 { margin: 18px 0 8px; font-size: 14px; }
+    .list { display: grid; gap: 6px; }
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      background: #fff;
+      font-size: 14px;
+    }
+    .list-row .meta { color: #666; font-size: 12px; }
+    .list-row button { padding: 5px 10px; font-size: 12px; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #267326;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat {
+      padding: 10px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .stat .value { font-size: 22px; font-weight: 700; }
+    .stat .label { color: #666; font-size: 12px; }
+    table.data {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      font-size: 13px;
+    }
+    table.data th, table.data td {
+      padding: 6px 8px;
+      border: 1px solid #ccc;
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.data th { background: #eee; }
+    table.data td.num { width: 56px; text-align: right; }
+    table.data td.bar-cell { width: 40%; }
+    table.data button { padding: 3px 8px; font-size: 12px; }
+    .bar { height: 9px; min-width: 3px; border-radius: 4px; background: #267326; }
+    .empty { margin: 0; color: #666; font-size: 13px; }
+    dialog {
+      width: min(480px, 92vw);
+      padding: 20px;
+      border: 1px solid #888;
+      border-radius: 10px;
+      color: #202020;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, .45); }
+    dialog h2 { margin: 0 0 6px; font-size: 18px; }
+    button.primary { border-color: #1c571c; background: #267326; color: #fff; }
+    button.primary:hover { background: #1f5f1f; }
+    button:disabled { opacity: .5; cursor: default; }
+    .pane-heading { margin: 0 0 4px; font-size: 17px; }
+    .ghost-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .ghost-item { display: flex; gap: 4px; }
+    .ghost-item input { flex: 1; min-width: 0; }
+    .ghost-item button { padding: 6px 10px; }
+    @media (max-width: 1000px) {
+      .app { grid-template-columns: 1fr; }
+      .preview { display: none; }
+    }
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
+      .map-row { grid-template-columns: 34px 1fr; }
+      .map-row > :not(.drag-handle) { grid-column: 2; }
+      .drag-handle { grid-row: 1 / span 5; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+ <div class="panel-scroll">
+  <main class="panel">
+    <div class="panel-head">
+      <div>
+        <h1>Challenge Overlay</h1>
+        <p class="subtitle">Changes appear on the stream overlay instantly.</p>
+      </div>
+      <label class="profile-quick">Profile
+        <select id="profileQuick" title="Switch to another profile"></select>
+      </label>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab" data-tab="challenge">Challenge</button>
+      <button type="button" class="tab" data-tab="ghosts">Ghosts</button>
+      <button type="button" class="tab" data-tab="appearance">Appearance</button>
+      <button type="button" class="tab" data-tab="profiles">Profiles</button>
+      <button type="button" class="tab" data-tab="history">History</button>
+    </div>
+
+   <div class="tab-pane" data-pane="challenge">
+    <div class="grid">
+      <label for="titleInput">Title</label>
+      <input id="titleInput" type="text">
+
+      <label for="bestInput">Best</label>
+      <div class="inline-row">
+        <input id="bestInput" type="text">
+        <label class="check" title="Raises Best by itself as soon as you complete more maps than your record">
+          <input id="autoBestInput" type="checkbox" class="toggle"> Update automatically
+        </label>
+      </div>
+
+      <label for="currentInput">Current</label>
+      <input id="currentInput" type="text" readonly title="Automatically matches the number of completed maps">
+    </div>
+
+    <section class="section">
+      <h2>Maps and ghosts</h2>
+      <p class="autocomplete-note">Start typing a ghost name to see suggestions. Adding a ghost automatically marks that map completed and updates CURRENT. Tick BM for a Blood Moon. Edit the suggested names on the Ghosts tab.</p>
+      <div id="maps" class="maps"></div>
+      <div class="buttons">
+        <button id="addMap" type="button">Add map</button>
+        <button id="shuffleMaps" type="button" title="Shuffles the maps you have not completed yet">Randomise order</button>
+        <button id="clearGhosts" type="button">Clear ghosts</button>
+        <button id="resetProgress" type="button" title="Log this run to History, then start a fresh one">End run / reset</button>
+        <button id="factoryReset" class="danger" type="button">Factory reset</button>
+      </div>
+    </section>
+   </div>
+
+   <div class="tab-pane" data-pane="ghosts" hidden>
+    <h2 class="pane-heading">Ghost names</h2>
+    <p class="autocomplete-note">These are the names suggested when you type in a map's ghost box. Click a name to edit it, then press Enter. Renaming a ghost also updates every map that already uses it.</p>
+    <div id="ghostList" class="ghost-list"></div>
+    <div class="buttons">
+      <button id="addGhost" type="button">Add ghost</button>
+      <button id="sortGhosts" type="button">Sort A–Z</button>
+      <button id="resetGhosts" class="danger" type="button">Reset to default names</button>
+    </div>
+   </div>
+
+   <div class="tab-pane" data-pane="appearance" hidden>
+    <div class="grid">
+      <label for="fontInput">Global font</label>
+      <select id="fontInput" title="Choose the font used across the entire overlay"></select>
+
+      <label for="extraFontsInput">Extra fonts</label>
+      <input id="extraFontsInput" type="text" placeholder="e.g. Impact, Comic Sans MS" title="Names of fonts installed on this PC, separated by commas. They are added to every font list.">
+    </div>
+    <p class="autocomplete-note">Extra fonts: type the names of fonts installed on this PC, separated by commas, to add them to every font list.</p>
+
+    <section class="section">
+      <h2>Colours</h2>
+      <div id="colourControls" class="grid"></div>
+    </section>
+
+    <section class="section">
+      <h2>Styling</h2>
+      <div id="styleControls"></div>
+      <div class="buttons">
+        <button id="resetStyle" class="danger" type="button">Reset all styling</button>
+      </div>
+    </section>
+   </div>
+
+   <div class="tab-pane" data-pane="profiles" hidden>
+    <h2 class="pane-heading">Profiles</h2>
+    <p class="autocomplete-note">A profile is a complete setup: title, maps, ghost names, colours and styling. Each profile keeps its own progress, and everything you change is saved to the profile you are in.</p>
+
+    <h3>This profile</h3>
+    <div class="grid">
+      <label for="profileName">Name</label>
+      <input id="profileName" type="text" maxlength="40">
+    </div>
+
+    <h3>All profiles</h3>
+    <div id="profileList" class="list"></div>
+
+    <h3>Add a profile</h3>
+    <div class="inline-row">
+      <input id="newProfileName" type="text" maxlength="40" placeholder="New profile name">
+      <button id="copyProfile" type="button">Copy this one</button>
+      <button id="blankProfile" type="button">Start blank</button>
+    </div>
+
+    <section class="section">
+      <h2>Share</h2>
+      <p class="autocomplete-note">Export saves this profile as a file you can send to someone else. Import adds a profile from a file.</p>
+      <div class="buttons">
+        <button id="exportProfile" type="button">Export this profile</button>
+        <button id="importProfile" type="button">Import a profile</button>
+        <label class="check"><input id="exportProgress" type="checkbox" class="toggle"> Include my progress and Best</label>
+      </div>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </section>
+
+    <section class="section">
+      <h2>Backups</h2>
+      <p class="autocomplete-note">Copies are kept automatically while you use the app, and before any reset. Restoring one replaces the profile you are in.</p>
+      <div id="backupList" class="list"></div>
+    </section>
+   </div>
+
+   <div class="tab-pane" data-pane="history" hidden>
+    <div class="panel-head">
+      <h2 class="pane-heading">Run history</h2>
+      <label class="profile-quick">Show
+        <select id="historyFilter">
+          <option value="profile">This profile</option>
+          <option value="all">All profiles</option>
+        </select>
+      </label>
+    </div>
+    <p class="autocomplete-note">A run is logged when you press "End run / reset" on the Challenge tab.</p>
+    <div id="historyStats" class="stats"></div>
+    <div id="historyTables"></div>
+    <h3>Runs</h3>
+    <div id="historyRuns"></div>
+    <div class="buttons">
+      <button id="clearHistory" class="danger" type="button">Clear these runs</button>
+    </div>
+   </div>
+
+    <div id="status" class="status" aria-live="polite"></div>
+    <p class="tip">OBS Browser Source: <code>http://127.0.0.1:8767/megapoc-overlay.html</code> at <strong id="obsSize">800 x 1600</strong>. Closing this window keeps the overlay running in the system tray.</p>
+  </main>
+ </div>
+
+ <dialog id="endRunDialog">
+  <h2>End this run</h2>
+  <p id="endRunSummary" class="subtitle"></p>
+  <div class="grid">
+    <label for="endRunMap">Run ended on</label>
+    <select id="endRunMap"></select>
+
+    <label for="endRunGhost">Ghost that ended it</label>
+    <input id="endRunGhost" type="text" list="endRunGhosts" maxlength="60" placeholder="Optional">
+
+    <label for="endRunNote">Note</label>
+    <input id="endRunNote" type="text" maxlength="200" placeholder="Optional">
+  </div>
+  <datalist id="endRunGhosts"></datalist>
+  <div class="buttons">
+    <button id="endRunLog" class="primary" type="button">Log run and reset</button>
+    <button id="endRunSkip" type="button">Reset without logging</button>
+    <button id="endRunCancel" type="button">Cancel</button>
+  </div>
+ </dialog>
+
+ <aside class="preview">
+  <div class="preview-bar">
+    <strong>Live preview</strong>
+    <label>Backdrop
+      <select id="previewBg">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+        <option value="green">Green</option>
+        <option value="checker">Checker</option>
+      </select>
+    </label>
+  </div>
+  <div id="previewStage" class="preview-stage">
+    <iframe id="previewFrame" src="/megapoc-overlay.html" title="Overlay preview" tabindex="-1"></iframe>
+  </div>
+ </aside>
+</div>
+
+  <script src="/shared.js"></script>
+  <script>
+    (() => {
+      const Shared = window.OverlayShared;
+
+      const defaults = {
+        title: "!MEGAPOC",
+        best: "0/14",
+        current: "0",
+        font: "Concert One",
+        colors: {
+          title: "#ffffff",
+          best: "#fff000",
+          current: "#00d7ff",
+          map: "#8d8d8d",
+          currentMap: "#00ed00",
+          complete: "#ffffff"
+        },
+        style: { ...Shared.styleDefaults },
+        maps: [
+          { name: "POINT HOPE", ghost: "", status: "current", color: "", bloodMoon: false },
+          { name: "WOODWIND", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "TANGLEWOOD", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "EDGEFIELD", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "RIDGEVIEW", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "NELL'S", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "WILLOW", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "GRAFTON", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "BLEASDALE", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "RESTRICTED", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "MAPLE", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "PRISON", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "SUNNY", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "BROWNSTONE", ghost: "", status: "default", color: "", bloodMoon: false }
+        ]
+      };
+
+      // The starting ghost list. The user's own edited list lives in state.ghosts.
+      const defaultGhosts = [
+        "Aswang", "Banshee", "Dayan",
+        "Deildegast", "Demon", "Deogen",
+        "Gallu", "Goryo", "Hantu",
+        "Jinn", "Kormos", "Mare",
+        "Moroi", "Myling", "Obake",
+        "Obambo", "Oni", "Onryo",
+        "Phantom", "Poltergeist", "Raiju",
+        "Revenant", "Shade", "Spirit",
+        "Thaye", "The Mimic", "The Twins",
+        "Wraith", "Yokai", "Yurei"
+      ];
+      defaults.ghosts = [...defaultGhosts];
+      defaults.autoBest = false;
+
+      const colourDefinitions = [
+        ["title", "Title colour"],
+        ["best", "Best colour"],
+        ["current", "Current colour"],
+        ["map", "Default map colour"],
+        ["currentMap", "Current map colour"],
+        ["complete", "Completed map colour"]
+      ];
+
+      const clone = obj => JSON.parse(JSON.stringify(obj));
+      let state = clone(defaults);
+      let saveTimer = null;
+      let draggedMapIndex = null;
+
+      function normalize(value) {
+        const safe = value && typeof value === "object" ? value : clone(defaults);
+        safe.colors = { ...defaults.colors, ...(safe.colors || {}) };
+        safe.style = Shared.normalizeStyle(safe.style);
+        // No list saved yet: start from the defaults. An emptied list stays empty.
+        safe.ghosts = Array.isArray(safe.ghosts)
+          ? safe.ghosts.map(tidyGhostName).filter(Boolean)
+          : [...defaultGhosts];
+        safe.maps = Array.isArray(safe.maps) && safe.maps.length ? safe.maps : clone(defaults.maps);
+        safe.maps = safe.maps.map(map => ({
+          name: String(map.name || ""),
+          ghost: String(map.ghost || ""),
+          status: ["default", "current", "completed"].includes(map.status) ? map.status : "default",
+          color: String(map.color || ""),
+          bloodMoon: Boolean(map.bloodMoon)
+        }));
+        safe.title = String(safe.title ?? defaults.title);
+        safe.best = String(safe.best ?? defaults.best);
+        safe.current = String(safe.current ?? defaults.current);
+        safe.font = String(safe.font ?? defaults.font);
+        safe.autoBest = Boolean(safe.autoBest);
+        return safe;
+      }
+
+      function syncCurrentToCompleted() {
+        state.current = String(
+          state.maps.filter(map => map.status === "completed").length
+        );
+        const currentInput = document.getElementById("currentInput");
+        if (currentInput) currentInput.value = state.current;
+
+        // With "update automatically" ticked, Best follows a new record.
+        if (Shared.applyAutoBest(state)) {
+          document.getElementById("bestInput").value = state.best;
+        }
+      }
+
+      // Small helpers used throughout.
+      function el(tag, props = {}, ...children) {
+        const node = document.createElement(tag);
+        Object.assign(node, props);
+        node.append(...children);
+        return node;
+      }
+
+      // Sent with every change this window makes, so that when the app
+      // announces the change this window knows it was its own.
+      const clientId = `controls-${Math.random().toString(36).slice(2)}`;
+      const postHeaders = { "Content-Type": "application/json", "X-Client": clientId };
+
+      async function api(path, body) {
+        try {
+          const response = await fetch(path, body === undefined
+            ? { cache: "no-store" }
+            : { method: "POST", headers: postHeaders, body: JSON.stringify(body) });
+          return await response.json();
+        } catch {
+          return null;
+        }
+      }
+
+      // Something outside this window changed the state: a Stream Deck key, or
+      // a click on the overlay inside OBS. Reload so this window never works
+      // from an old copy and overwrites the change.
+      let reloadTimer = null;
+
+      function listenForOutsideChanges() {
+        const events = new EventSource("/events");
+        events.onmessage = event => {
+          let source = "";
+          try {
+            source = JSON.parse(event.data).source;
+          } catch {}
+          if (source === clientId) return;
+          clearTimeout(reloadTimer);
+          reloadTimer = setTimeout(reloadFromApp, 80);
+        };
+      }
+
+      async function reloadFromApp() {
+        while (saving) await new Promise(resolve => setTimeout(resolve, 20));
+        const before = JSON.stringify(state);
+        await loadState();
+        if (JSON.stringify(state) !== before) renderAll();
+        refreshProfiles();
+        if (!document.querySelector('[data-pane="history"]').hidden) refreshHistory();
+        if (!document.querySelector('[data-pane="profiles"]').hidden) refreshBackups();
+      }
+
+
+      function setNextMapCurrent(completedIndex = null) {
+        // CURRENT always follows the visible map order. This is recalculated
+        // after completion and after drag-and-drop, so moving a completed map
+        // also moves the green Current marker to the next unfinished map below it.
+        state.maps.forEach(map => {
+          if (map.status === "current") map.status = "default";
+        });
+
+        let anchorIndex = Number.isInteger(completedIndex) ? completedIndex : -1;
+
+        // When recalculating after a reorder/load, use the final completed map
+        // in the visible list that has an entered ghost.
+        if (anchorIndex < 0) {
+          state.maps.forEach((map, index) => {
+            if (map.status === "completed" && map.ghost.trim() !== "") {
+              anchorIndex = index;
+            }
+          });
+        }
+
+        let nextIndex = state.maps.findIndex(
+          (map, index) => index > anchorIndex && map.status !== "completed"
+        );
+
+        // With no completed ghost yet, the first unfinished map is Current.
+        if (nextIndex === -1 && anchorIndex < 0) {
+          nextIndex = state.maps.findIndex(map => map.status !== "completed");
+        }
+
+        if (nextIndex !== -1) {
+          state.maps[nextIndex].status = "current";
+        }
+      }
+
+      async function loadState() {
+        try {
+          const response = await fetch("/state?t=" + Date.now(), { cache: "no-store" });
+          if (response.ok) {
+            state = normalize(await response.json());
+            setNextMapCurrent();
+            syncCurrentToCompleted();
+          }
+        } catch {}
+      }
+
+      // Saves are sent one at a time. Dragging a slider fires many changes in a
+      // row; anything that arrives mid-save is folded into one follow-up save,
+      // so the newest values always land last.
+      let saving = false;
+      let saveQueued = false;
+
+      async function pushState() {
+        if (saving) {
+          saveQueued = true;
+          return;
+        }
+        saving = true;
+        do {
+          saveQueued = false;
+          try {
+            await fetch("/state", {
+              method: "POST",
+              headers: postHeaders,
+              // A ghost entry still being typed (blank) is never stored.
+              body: JSON.stringify({ ...state, ghosts: state.ghosts.filter(Boolean) })
+            });
+          } catch {}
+        } while (saveQueued);
+        saving = false;
+      }
+
+      async function saveState(message = "Saved") {
+        syncCurrentToCompleted();
+        clearTimeout(saveTimer);
+        await pushState();
+
+        const status = document.getElementById("status");
+        status.textContent = message;
+        saveTimer = setTimeout(() => status.textContent = "", 1100);
+      }
+
+      // Shows a message without saving anything.
+      function flash(message) {
+        clearTimeout(saveTimer);
+        const status = document.getElementById("status");
+        status.textContent = message;
+        saveTimer = setTimeout(() => status.textContent = "", 2500);
+      }
+
+      // ---------- ghost list ----------
+
+      function tidyGhostName(name) {
+        return String(name ?? "").trim().replace(/\s+/g, " ");
+      }
+
+      const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+      function commitGhostName(index, input) {
+        const oldName = state.ghosts[index];
+        const newName = tidyGhostName(input.value);
+
+        // A blank box means "not wanted": a brand-new entry is dropped,
+        // an existing name is put back.
+        if (!newName) {
+          if (!oldName) {
+            state.ghosts.splice(index, 1);
+            renderGhosts();
+          } else {
+            input.value = oldName;
+          }
+          return;
+        }
+
+        if (newName === oldName) {
+          input.value = oldName;
+          return;
+        }
+
+        if (state.ghosts.some((name, i) => i !== index && sameName(name, newName))) {
+          input.value = oldName;
+          flash(`${newName} is already in the list`);
+          return;
+        }
+
+        state.ghosts[index] = newName;
+
+        // Carry the rename through to maps that already use the old name.
+        let updated = 0;
+        if (oldName) {
+          state.maps.forEach(map => {
+            if (sameName(tidyGhostName(map.ghost), oldName)) {
+              map.ghost = newName;
+              updated += 1;
+            }
+          });
+        }
+
+        renderGhosts();
+        renderMaps();
+        if (!oldName) saveState(`${newName} added`);
+        else if (updated) saveState(`${oldName} renamed to ${newName} on ${updated} ${updated === 1 ? "map" : "maps"}`);
+        else saveState(`${oldName} renamed to ${newName}`);
+      }
+
+      function renderGhosts() {
+        const container = document.getElementById("ghostList");
+        container.innerHTML = "";
+
+        state.ghosts.forEach((ghostName, index) => {
+          const item = document.createElement("div");
+          item.className = "ghost-item";
+
+          const input = document.createElement("input");
+          input.type = "text";
+          input.maxLength = 40;
+          input.value = ghostName;
+          input.placeholder = "Ghost name";
+          input.setAttribute("aria-label", ghostName ? `Ghost name: ${ghostName}` : "New ghost name");
+          input.addEventListener("change", () => commitGhostName(index, input));
+          input.addEventListener("keydown", event => {
+            if (event.key === "Enter") input.blur();
+            if (event.key === "Escape") {
+              input.value = state.ghosts[index];
+              input.blur();
+            }
+          });
+          // A new entry left blank is removed again.
+          input.addEventListener("blur", () => {
+            if (!state.ghosts[index] && !tidyGhostName(input.value)) commitGhostName(index, input);
+          });
+
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "danger";
+          remove.textContent = "×";
+          remove.title = ghostName ? `Remove ${ghostName} from the list` : "Remove";
+          remove.addEventListener("click", () => {
+            state.ghosts.splice(index, 1);
+            renderGhosts();
+            if (ghostName) saveState(`${ghostName} removed from the list`);
+          });
+
+          item.append(input, remove);
+          container.appendChild(item);
+        });
+      }
+
+      document.getElementById("addGhost").addEventListener("click", () => {
+        // Only one blank entry at a time.
+        if (!state.ghosts.includes("")) state.ghosts.push("");
+        renderGhosts();
+        document.querySelector("#ghostList .ghost-item:last-child input")?.focus();
+      });
+
+      document.getElementById("sortGhosts").addEventListener("click", () => {
+        state.ghosts = state.ghosts.filter(Boolean)
+          .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+        renderGhosts();
+        saveState("Ghost list sorted");
+      });
+
+      document.getElementById("resetGhosts").addEventListener("click", () => {
+        if (!confirm("Reset the ghost list to the default names? Ghosts already entered on maps are not changed.")) return;
+        state.ghosts = [...defaultGhosts];
+        renderGhosts();
+        saveState("Ghost list reset");
+      });
+
+      function bindTopControls() {
+        const bindings = [
+          ["titleInput", "title"],
+          ["bestInput", "best"]
+        ];
+
+        bindings.forEach(([id, key]) => {
+          const input = document.getElementById(id);
+          input.value = state[key];
+          input.addEventListener("input", () => {
+            state[key] = input.value;
+            saveState();
+          });
+        });
+
+        const autoBestInput = document.getElementById("autoBestInput");
+        autoBestInput.checked = state.autoBest;
+        autoBestInput.addEventListener("change", () => {
+          state.autoBest = autoBestInput.checked;
+          saveState(autoBestInput.checked ? "Best now updates automatically" : "Best is now manual");
+        });
+
+        const fontInput = document.getElementById("fontInput");
+        fillFontSelect(fontInput, state.font, false);
+        fontInput.addEventListener("change", () => {
+          state.font = fontInput.value;
+          saveState("Global font updated");
+        });
+
+        const extraFontsInput = document.getElementById("extraFontsInput");
+        extraFontsInput.value = state.style.extraFonts;
+        extraFontsInput.addEventListener("change", () => {
+          state.style.extraFonts = Shared.parseExtraFonts(extraFontsInput.value).join(", ");
+          extraFontsInput.value = state.style.extraFonts;
+          fillFontSelect(fontInput, state.font, false);
+          renderStyle();
+          saveState("Font list updated");
+        });
+
+        syncCurrentToCompleted();
+      }
+
+      // Puts the current state back into every control. Used after the whole
+      // state is replaced: switching profile, restoring a backup, a reset.
+      function renderAll() {
+        document.getElementById("titleInput").value = state.title;
+        document.getElementById("bestInput").value = state.best;
+        document.getElementById("autoBestInput").checked = state.autoBest;
+        document.getElementById("extraFontsInput").value = state.style.extraFonts;
+        fillFontSelect(document.getElementById("fontInput"), state.font, false);
+        syncCurrentToCompleted();
+        renderColours();
+        renderStyle();
+        renderGhosts();
+        renderMaps();
+        canvasChanged();
+      }
+
+      // ---------- fonts ----------
+
+      function fontChoices() {
+        return [...new Set([...Shared.fonts, ...Shared.parseExtraFonts(state.style.extraFonts)])];
+      }
+
+      function fillFontSelect(select, value, allowInherit) {
+        const choices = fontChoices();
+        if (value && !choices.includes(value)) choices.push(value);
+        select.innerHTML = "";
+        if (allowInherit) select.appendChild(new Option("Same as global font", ""));
+        choices.forEach(name => select.appendChild(new Option(name, name)));
+        select.value = value;
+      }
+
+      // ---------- styling ----------
+
+      const remembered = {
+        get(key, fallback) {
+          try {
+            const raw = localStorage.getItem("challengeOverlay." + key);
+            return raw === null ? fallback : JSON.parse(raw);
+          } catch {
+            return fallback;
+          }
+        },
+        set(key, value) {
+          try {
+            localStorage.setItem("challengeOverlay." + key, JSON.stringify(value));
+          } catch {}
+        }
+      };
+
+      const range = (key, label, min, max, unit = "px", step = 1) => ({ key, label, type: "range", min, max, unit, step });
+      const toggle = (key, label) => ({ key, label, type: "toggle" });
+      const text = (key, label, extra = {}) => ({ key, label, type: "text", ...extra });
+      const colour = (key, label) => ({ key, label, type: "colour" });
+      const font = (key, label) => ({ key, label, type: "font" });
+
+      const styleGroups = [
+        ["Layout", [
+          range("canvasWidth", "Canvas width", 200, 3840),
+          range("canvasHeight", "Canvas height", 200, 3840),
+          { key: "align", label: "Alignment", type: "select", options: [["left", "Left"], ["center", "Centre"], ["right", "Right"]] },
+          range("scale", "Overall size", 30, 250, "%"),
+          range("padding", "Edge padding", 0, 200),
+          range("columns", "Map columns", 1, 4, ""),
+          range("columnGap", "Column gap", 0, 200)
+        ]],
+        ["Title", [
+          toggle("showTitle", "Show title"),
+          font("titleFont", "Font"),
+          range("titleSize", "Size", 10, 200),
+          range("titleGap", "Gap below", 0, 150),
+          toggle("titleUppercase", "Force capitals")
+        ]],
+        ["Best and Current", [
+          toggle("showBest", "Show Best"),
+          text("bestLabel", "Best label"),
+          toggle("showCurrent", "Show Current"),
+          text("currentLabel", "Current label"),
+          text("currentSuffix", "Text after Current number", {
+            placeholder: "e.g. out of 17",
+            maxLength: 40,
+            title: "Shown after the Current number, e.g. \"out of 17\" gives \"0 out of 17\". Start with / for \"0/17\". Type {total} to fill in the number of maps automatically."
+          }),
+          font("scoreFont", "Font"),
+          range("scoreSize", "Size", 10, 150),
+          range("scoreSpacing", "Gap between lines", 0, 80),
+          range("scoreGap", "Gap below", 0, 150),
+          toggle("scoreUppercase", "Force capitals")
+        ]],
+        ["Map list", [
+          font("mapFont", "Font"),
+          range("mapSize", "Size", 10, 120),
+          range("rowHeight", "Row height", 10, 160),
+          toggle("mapUppercase", "Force capitals"),
+          toggle("showGhosts", "Show ghost names"),
+          text("separator", "Separator"),
+          text("bloodMoonMarker", "Blood Moon marker"),
+          colour("bloodMoonColor", "Blood Moon colour")
+        ]],
+        ["Text effects", [
+          toggle("bold", "Bold"),
+          toggle("italic", "Italic"),
+          range("letterSpacing", "Letter spacing", -5, 30, "px", 0.5),
+          range("outlineWidth", "Outline thickness", 0, 12, "px", 0.5),
+          colour("outlineColor", "Outline colour"),
+          toggle("shadow", "Drop shadow"),
+          colour("shadowColor", "Shadow colour"),
+          range("shadowBlur", "Shadow blur", 0, 40),
+          range("shadowX", "Shadow offset X", -30, 30),
+          range("shadowY", "Shadow offset Y", -30, 30)
+        ]],
+        ["Background panel", [
+          toggle("panel", "Show panel"),
+          colour("panelColor", "Panel colour"),
+          range("panelOpacity", "Opacity", 0, 100, "%"),
+          range("panelRadius", "Corner rounding", 0, 80),
+          range("panelPadding", "Inner padding", 0, 100)
+        ]]
+      ];
+
+      const openGroups = new Set(remembered.get("openGroups", ["Layout"]));
+
+      function buildStyleField(field, id) {
+        const key = field.key;
+        const commit = value => {
+          state.style[key] = value;
+          if (key === "canvasWidth" || key === "canvasHeight") canvasChanged();
+          saveState();
+        };
+
+        if (field.type === "range") {
+          const row = document.createElement("div");
+          row.className = "slider-row";
+
+          const slider = document.createElement("input");
+          slider.type = "range";
+          const number = document.createElement("input");
+          number.type = "number";
+          number.id = id;
+          [slider, number].forEach(input => {
+            input.min = field.min;
+            input.max = field.max;
+            input.step = field.step;
+            input.value = state.style[key];
+          });
+
+          slider.addEventListener("input", () => {
+            number.value = slider.value;
+            commit(Number(slider.value));
+          });
+          number.addEventListener("input", () => {
+            const value = Number(number.value);
+            if (number.value === "" || !Number.isFinite(value)) return;
+            const clamped = Math.min(field.max, Math.max(field.min, value));
+            slider.value = clamped;
+            commit(clamped);
+          });
+          number.addEventListener("change", () => {
+            number.value = state.style[key];
+          });
+
+          const unit = document.createElement("span");
+          unit.className = "unit";
+          unit.textContent = field.unit;
+
+          row.append(slider, number, unit);
+          return row;
+        }
+
+        if (field.type === "toggle") {
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.className = "toggle";
+          box.id = id;
+          box.checked = Boolean(state.style[key]);
+          box.addEventListener("change", () => commit(box.checked));
+          return box;
+        }
+
+        if (field.type === "select" || field.type === "font") {
+          const select = document.createElement("select");
+          select.id = id;
+          if (field.type === "font") {
+            fillFontSelect(select, state.style[key], true);
+          } else {
+            field.options.forEach(([value, label]) => select.appendChild(new Option(label, value)));
+            select.value = state.style[key];
+          }
+          select.addEventListener("change", () => commit(select.value));
+          return select;
+        }
+
+        if (field.type === "colour") {
+          const row = document.createElement("div");
+          row.className = "colour-row";
+
+          const picker = document.createElement("input");
+          picker.type = "color";
+          picker.id = id;
+          picker.value = state.style[key];
+
+          const hex = document.createElement("input");
+          hex.type = "text";
+          hex.className = "hex";
+          hex.maxLength = 7;
+          hex.value = String(state.style[key]).toUpperCase();
+
+          picker.addEventListener("input", () => {
+            hex.value = picker.value.toUpperCase();
+            commit(picker.value);
+          });
+          hex.addEventListener("change", () => {
+            let value = hex.value.trim();
+            if (!value.startsWith("#")) value = "#" + value;
+            if (/^#[0-9a-fA-F]{6}$/.test(value)) {
+              picker.value = value;
+              hex.value = value.toUpperCase();
+              commit(value.toLowerCase());
+            } else {
+              hex.value = String(state.style[key]).toUpperCase();
+            }
+          });
+
+          row.append(picker, hex);
+          return row;
+        }
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.id = id;
+        input.maxLength = field.maxLength || 24;
+        if (field.placeholder) input.placeholder = field.placeholder;
+        if (field.title) input.title = field.title;
+        input.value = state.style[key];
+        input.addEventListener("input", () => commit(input.value));
+        return input;
+      }
+
+      function renderStyle() {
+        const container = document.getElementById("styleControls");
+        container.innerHTML = "";
+
+        styleGroups.forEach(([title, fields]) => {
+          const details = document.createElement("details");
+          details.className = "style-group";
+          details.open = openGroups.has(title);
+          details.addEventListener("toggle", () => {
+            if (details.open) openGroups.add(title);
+            else openGroups.delete(title);
+            remembered.set("openGroups", [...openGroups]);
+          });
+
+          const summary = document.createElement("summary");
+          summary.textContent = title;
+
+          const grid = document.createElement("div");
+          grid.className = "grid";
+          fields.forEach(field => {
+            const id = `style-${field.key}`;
+            const label = document.createElement("label");
+            label.htmlFor = id;
+            label.textContent = field.label;
+            grid.append(label, buildStyleField(field, id));
+          });
+
+          const resetWrap = document.createElement("div");
+          resetWrap.className = "group-reset";
+          const reset = document.createElement("button");
+          reset.type = "button";
+          reset.textContent = `Reset ${title.toLowerCase()}`;
+          reset.addEventListener("click", () => {
+            fields.forEach(field => {
+              state.style[field.key] = Shared.styleDefaults[field.key];
+            });
+            canvasChanged();
+            saveState(`${title} reset`);
+            renderStyle();
+          });
+          resetWrap.appendChild(reset);
+
+          details.append(summary, grid, resetWrap);
+          container.appendChild(details);
+        });
+      }
+
+      // ---------- tabs and live preview ----------
+
+      function showTab(name) {
+        document.querySelectorAll(".tab").forEach(tab => {
+          tab.classList.toggle("active", tab.dataset.tab === name);
+        });
+        document.querySelectorAll(".tab-pane").forEach(pane => {
+          pane.hidden = pane.dataset.pane !== name;
+        });
+        remembered.set("tab", name);
+        // These two show data kept by the app, so fetch it fresh when opened.
+        if (name === "history") refreshHistory();
+        if (name === "profiles") refreshBackups();
+      }
+
+      function setUpTabs() {
+        document.querySelectorAll(".tab").forEach(tab => {
+          tab.addEventListener("click", () => showTab(tab.dataset.tab));
+        });
+        const saved = remembered.get("tab", "challenge");
+        showTab(["challenge", "ghosts", "appearance", "profiles", "history"].includes(saved) ? saved : "challenge");
+      }
+
+      // Shrinks the overlay canvas to fit the preview area. Runs again
+      // whenever the window or the canvas size changes.
+      function canvasChanged() {
+        const stage = document.getElementById("previewStage");
+        const frame = document.getElementById("previewFrame");
+        const canvasWidth = state.style.canvasWidth;
+        const canvasHeight = state.style.canvasHeight;
+        document.getElementById("obsSize").textContent = `${canvasWidth} x ${canvasHeight}`;
+
+        const width = stage.clientWidth;
+        const height = stage.clientHeight;
+        if (!width || !height) return;
+        const scale = Math.max(0.02, Math.min((width - 24) / canvasWidth, (height - 24) / canvasHeight));
+        frame.style.width = `${canvasWidth}px`;
+        frame.style.height = `${canvasHeight}px`;
+        frame.style.transform = `scale(${scale})`;
+        frame.style.left = `${Math.max(12, (width - canvasWidth * scale) / 2)}px`;
+      }
+
+      function setUpPreview() {
+        const stage = document.getElementById("previewStage");
+        const backdrop = document.getElementById("previewBg");
+
+        new ResizeObserver(canvasChanged).observe(stage);
+        canvasChanged();
+
+        const allowed = [...backdrop.options].map(option => option.value);
+        const saved = remembered.get("previewBg", "dark");
+        backdrop.value = allowed.includes(saved) ? saved : "dark";
+        stage.dataset.bg = backdrop.value;
+        backdrop.addEventListener("change", () => {
+          stage.dataset.bg = backdrop.value;
+          remembered.set("previewBg", backdrop.value);
+        });
+      }
+
+      function renderColours() {
+        const container = document.getElementById("colourControls");
+        container.innerHTML = "";
+
+        colourDefinitions.forEach(([key, labelText]) => {
+          const label = document.createElement("label");
+          label.htmlFor = `colour-${key}`;
+          label.textContent = labelText;
+
+          const row = document.createElement("div");
+          row.className = "colour-row";
+
+          const picker = document.createElement("input");
+          picker.id = `colour-${key}`;
+          picker.type = "color";
+          picker.value = state.colors[key];
+
+          const hex = document.createElement("input");
+          hex.type = "text";
+          hex.className = "hex";
+          hex.maxLength = 7;
+          hex.value = state.colors[key].toUpperCase();
+
+          picker.addEventListener("input", () => {
+            state.colors[key] = picker.value;
+            hex.value = picker.value.toUpperCase();
+            saveState();
+          });
+
+          hex.addEventListener("change", () => {
+            let value = hex.value.trim();
+            if (!value.startsWith("#")) value = "#" + value;
+            if (/^#[0-9a-fA-F]{6}$/.test(value)) {
+              state.colors[key] = value.toLowerCase();
+              picker.value = value;
+              hex.value = value.toUpperCase();
+              saveState();
+            } else {
+              hex.value = state.colors[key].toUpperCase();
+            }
+          });
+
+          row.append(picker, hex);
+          container.append(label, row);
+        });
+      }
+
+      function renderMaps() {
+        const container = document.getElementById("maps");
+        container.innerHTML = "";
+
+        state.maps.forEach((map, index) => {
+          const row = document.createElement("div");
+          row.className = "map-row";
+          row.dataset.index = String(index);
+
+          const dragHandle = document.createElement("div");
+          dragHandle.className = "drag-handle";
+          dragHandle.textContent = "☰";
+          dragHandle.title = "Drag to reorder this map";
+          dragHandle.setAttribute("draggable", "true");
+
+          dragHandle.addEventListener("dragstart", event => {
+            draggedMapIndex = index;
+            row.classList.add("dragging");
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", String(index));
+          });
+
+          dragHandle.addEventListener("dragend", () => {
+            draggedMapIndex = null;
+            document.querySelectorAll(".map-row").forEach(item => {
+              item.classList.remove("dragging", "drag-over");
+            });
+          });
+
+          row.addEventListener("dragover", event => {
+            event.preventDefault();
+            if (draggedMapIndex === null || draggedMapIndex === index) return;
+            event.dataTransfer.dropEffect = "move";
+            row.classList.add("drag-over");
+          });
+
+          row.addEventListener("dragleave", event => {
+            if (!row.contains(event.relatedTarget)) {
+              row.classList.remove("drag-over");
+            }
+          });
+
+          row.addEventListener("drop", event => {
+            event.preventDefault();
+            row.classList.remove("drag-over");
+
+            const fromIndex = draggedMapIndex;
+            const toIndex = index;
+            if (fromIndex === null || fromIndex === toIndex) return;
+
+            const [movedMap] = state.maps.splice(fromIndex, 1);
+            state.maps.splice(toIndex, 0, movedMap);
+            draggedMapIndex = null;
+
+            setNextMapCurrent();
+            saveState("Map order updated");
+            renderMaps();
+          });
+
+          row.addEventListener("dblclick", event => {
+            if (event.target.closest("button, input, select, .drag-handle")) return;
+            state.maps[index].status = "completed";
+            setNextMapCurrent(index);
+            saveState(`${state.maps[index].name} marked completed`);
+            renderMaps();
+          });
+
+          const name = document.createElement("input");
+          name.type = "text";
+          name.value = map.name;
+          name.title = "Map name";
+
+          const ghostWrap = document.createElement("div");
+          ghostWrap.className = "ghost-field-wrap";
+
+          const ghost = document.createElement("input");
+          ghost.type = "text";
+          ghost.value = map.ghost;
+          ghost.placeholder = "Ghost";
+          ghost.title = "Ghost name";
+          ghost.setAttribute("autocomplete", "off");
+
+          const ghostSuggestions = document.createElement("div");
+          ghostSuggestions.className = "ghost-suggestions";
+
+          ghostWrap.append(ghost, ghostSuggestions);
+
+          const status = document.createElement("select");
+          status.title = "Map status";
+          [["default","Default"],["current","Current"],["completed","Completed"]].forEach(([value,label]) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            status.appendChild(option);
+          });
+          status.value = map.status;
+
+          const colour = document.createElement("input");
+          colour.type = "color";
+          colour.value = map.color || state.colors.map;
+          colour.title = "Optional custom row colour";
+
+          const bmLabel = document.createElement("label");
+          bmLabel.className = "bm-toggle";
+          bmLabel.title = "Blood Moon";
+
+          const bm = document.createElement("input");
+          bm.type = "checkbox";
+          bm.checked = Boolean(map.bloodMoon);
+          bm.setAttribute("aria-label", "Blood Moon");
+
+          const bmText = document.createElement("span");
+          bmText.textContent = "BM";
+
+          bmLabel.append(bm, bmText);
+
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "danger";
+          remove.textContent = "Delete";
+
+          name.addEventListener("input", () => {
+            state.maps[index].name = name.value.toUpperCase();
+            saveState();
+          });
+
+          let activeSuggestionIndex = -1;
+
+          function matchingGhosts() {
+            const query = ghost.value.trim().toLowerCase();
+            const names = state.ghosts.filter(Boolean);
+            if (!query) return names;
+            return names.filter(name => name.toLowerCase().includes(query));
+          }
+
+          function closeGhostSuggestions() {
+            ghostSuggestions.classList.remove("visible");
+            ghostSuggestions.innerHTML = "";
+            activeSuggestionIndex = -1;
+          }
+
+          function chooseGhost(name) {
+            ghost.value = name;
+            state.maps[index].ghost = name;
+            state.maps[index].status = "completed";
+            status.value = "completed";
+            setNextMapCurrent(index);
+            closeGhostSuggestions();
+            saveState(`${state.maps[index].name} completed`);
+            renderMaps();
+          }
+
+          function renderGhostSuggestions() {
+            const matches = matchingGhosts();
+            ghostSuggestions.innerHTML = "";
+            activeSuggestionIndex = -1;
+
+            if (!matches.length) {
+              closeGhostSuggestions();
+              return;
+            }
+
+            matches.forEach(name => {
+              const option = document.createElement("button");
+              option.type = "button";
+              option.className = "ghost-suggestion";
+              option.textContent = name;
+
+              option.addEventListener("mousedown", event => {
+                event.preventDefault();
+                chooseGhost(name);
+              });
+
+              ghostSuggestions.appendChild(option);
+            });
+
+            ghostSuggestions.classList.add("visible");
+          }
+
+          ghost.addEventListener("focus", renderGhostSuggestions);
+
+          ghost.addEventListener("input", () => {
+            state.maps[index].ghost = ghost.value;
+
+            // Any entered ghost marks the map complete and CURRENT updates
+            // automatically from the number of completed maps.
+            if (ghost.value.trim() !== "") {
+              state.maps[index].status = "completed";
+              status.value = "completed";
+              setNextMapCurrent(index);
+            }
+
+            renderGhostSuggestions();
+
+            saveState(
+              ghost.value.trim() !== ""
+                ? `${state.maps[index].name} completed`
+                : "Ghost cleared"
+            );
+          });
+
+          ghost.addEventListener("keydown", event => {
+            const options = [...ghostSuggestions.querySelectorAll(".ghost-suggestion")];
+
+            if (event.key === "ArrowDown" && options.length) {
+              event.preventDefault();
+              activeSuggestionIndex = (activeSuggestionIndex + 1) % options.length;
+            } else if (event.key === "ArrowUp" && options.length) {
+              event.preventDefault();
+              activeSuggestionIndex =
+                (activeSuggestionIndex - 1 + options.length) % options.length;
+            } else if (event.key === "Enter" && activeSuggestionIndex >= 0) {
+              event.preventDefault();
+              chooseGhost(options[activeSuggestionIndex].textContent);
+              return;
+            } else if (event.key === "Escape") {
+              closeGhostSuggestions();
+              return;
+            } else {
+              return;
+            }
+
+            options.forEach((option, optionIndex) => {
+              option.classList.toggle("active", optionIndex === activeSuggestionIndex);
+            });
+
+            options[activeSuggestionIndex]?.scrollIntoView({ block: "nearest" });
+          });
+
+          ghost.addEventListener("blur", () => {
+            setTimeout(closeGhostSuggestions, 120);
+          });
+
+          status.addEventListener("change", () => {
+            state.maps[index].status = status.value;
+            if (status.value === "completed") {
+              setNextMapCurrent(index);
+              saveState();
+              renderMaps();
+              return;
+            }
+            saveState();
+          });
+
+          colour.addEventListener("input", () => {
+            state.maps[index].color = colour.value;
+            saveState();
+          });
+
+          colour.addEventListener("contextmenu", event => {
+            event.preventDefault();
+            state.maps[index].color = "";
+            colour.value = state.colors.map;
+            saveState("Custom row colour cleared");
+          });
+
+          bm.addEventListener("change", () => {
+            state.maps[index].bloodMoon = bm.checked;
+            saveState(bm.checked ? "Blood Moon marked" : "Blood Moon removed");
+          });
+
+          remove.addEventListener("click", () => {
+            state.maps.splice(index, 1);
+            saveState("Map deleted");
+            renderMaps();
+          });
+
+          row.append(dragHandle, name, ghostWrap, status, colour, bmLabel, remove);
+          container.appendChild(row);
+        });
+      }
+
+      document.getElementById("addMap").addEventListener("click", () => {
+        state.maps.push({ name: "NEW MAP", ghost: "", status: "default", color: "", bloodMoon: false });
+
+        // Keep newly-added maps in sync with the normal CURRENT progression.
+        // If every existing map is complete, the new map becomes the next
+        // green Current map. If an unfinished/current map already exists,
+        // that map stays Current and this new map remains grey/default.
+        setNextMapCurrent();
+
+        saveState("Map added");
+        renderMaps();
+      });
+
+      document.getElementById("clearGhosts").addEventListener("click", () => {
+        state.maps.forEach(map => {
+          map.ghost = "";
+          map.bloodMoon = false;
+        });
+        saveState("Ghost names and Blood Moon markers cleared");
+        renderMaps();
+      });
+
+      document.getElementById("shuffleMaps").addEventListener("click", () => {
+        // Completed maps stay where they are; only the rest are shuffled.
+        const openSlots = state.maps
+          .map((map, index) => (map.status === "completed" ? -1 : index))
+          .filter(index => index >= 0);
+        if (openSlots.length < 2) {
+          flash("There are not enough unfinished maps to shuffle");
+          return;
+        }
+
+        const picked = openSlots.map(index => state.maps[index]);
+        for (let i = picked.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [picked[i], picked[j]] = [picked[j], picked[i]];
+        }
+        openSlots.forEach((slot, n) => {
+          state.maps[slot] = picked[n];
+        });
+
+        setNextMapCurrent();
+        saveState(openSlots.length === state.maps.length ? "Map order randomised" : "Remaining maps randomised");
+        renderMaps();
+      });
+
+      // ---------- ending a run ----------
+
+      function resetProgress(message) {
+        // Reset only the current run. BEST and all permanent setup choices
+        // are deliberately preserved.
+        state.maps.forEach((map, index) => {
+          map.ghost = "";
+          map.status = index === 0 ? "current" : "default";
+          map.bloodMoon = false;
+        });
+        syncCurrentToCompleted();
+        saveState(message);
+        renderMaps();
+      }
+
+      const endRunDialog = document.getElementById("endRunDialog");
+
+      document.getElementById("resetProgress").addEventListener("click", () => {
+        const completed = state.maps.filter(map => map.status === "completed");
+        const unfinished = state.maps.filter(map => map.status !== "completed");
+        const current = state.maps.find(map => map.status === "current");
+
+        document.getElementById("endRunSummary").textContent =
+          `This run: ${completed.length} of ${state.maps.length} maps completed. Best is kept.`;
+
+        const mapSelect = document.getElementById("endRunMap");
+        mapSelect.innerHTML = "";
+        mapSelect.appendChild(new Option("Nowhere: every map was completed", ""));
+        unfinished.forEach(map => mapSelect.appendChild(new Option(map.name, map.name)));
+        mapSelect.value = unfinished.length ? (current || unfinished[0]).name : "";
+
+        const ghostOptions = document.getElementById("endRunGhosts");
+        ghostOptions.innerHTML = "";
+        state.ghosts.filter(Boolean).forEach(name => ghostOptions.appendChild(new Option(name, name)));
+
+        document.getElementById("endRunGhost").value = "";
+        document.getElementById("endRunNote").value = "";
+        endRunDialog.showModal();
+      });
+
+      document.getElementById("endRunCancel").addEventListener("click", () => endRunDialog.close());
+
+      document.getElementById("endRunSkip").addEventListener("click", () => {
+        endRunDialog.close();
+        resetProgress("Progress reset, run not logged");
+      });
+
+      document.getElementById("endRunLog").addEventListener("click", async () => {
+        const endedOn = document.getElementById("endRunMap").value;
+        const completed = state.maps.filter(map => map.status === "completed");
+        const result = await api("/history", {
+          action: "add",
+          run: {
+            completed: completed.length,
+            total: state.maps.length,
+            finished: endedOn === "",
+            endedOn,
+            endedBy: tidyGhostName(document.getElementById("endRunGhost").value),
+            note: document.getElementById("endRunNote").value,
+            maps: completed.map(map => ({ name: map.name, ghost: map.ghost, bloodMoon: map.bloodMoon }))
+          }
+        });
+        if (!result?.ok) {
+          flash("The run could not be logged, so nothing was reset");
+          return;
+        }
+        runs = result.runs;
+        endRunDialog.close();
+        resetProgress("Run logged and progress reset");
+        renderHistory();
+      });
+
+      // ---------- profiles ----------
+
+      let profiles = { active: "Default", names: ["Default"] };
+
+      // Makes sure the newest edits are saved before the app swaps state around.
+      async function flushSaves() {
+        await pushState();
+        while (saving) await new Promise(resolve => setTimeout(resolve, 20));
+      }
+
+      async function refreshProfiles() {
+        const data = await api("/profiles");
+        if (data?.ok) profiles = data;
+        renderProfiles();
+      }
+
+      // Runs a profile change in the app, then reloads everything from it.
+      async function profileAction(body, message) {
+        await flushSaves();
+        const result = await api("/profiles", body);
+        if (!result?.ok) {
+          flash(result?.error || "That did not work");
+          renderProfiles();
+          return false;
+        }
+        profiles = result;
+        await loadState();
+        renderAll();
+        renderProfiles();
+        await saveState(message);
+        refreshBackups();
+        refreshHistory();
+        return true;
+      }
+
+      function renderProfiles() {
+        const quick = document.getElementById("profileQuick");
+        quick.innerHTML = "";
+        profiles.names.forEach(name => quick.appendChild(new Option(name, name)));
+        quick.value = profiles.active;
+
+        document.getElementById("profileName").value = profiles.active;
+
+        const list = document.getElementById("profileList");
+        list.innerHTML = "";
+        profiles.names.forEach(name => {
+          const isActive = name === profiles.active;
+          const actions = el("div", { className: "inline-row" });
+          if (isActive) {
+            actions.append(el("span", { className: "badge", textContent: "In use" }));
+            const remove = el("button", { type: "button", className: "danger", textContent: "Delete" });
+            remove.disabled = profiles.names.length < 2;
+            remove.title = remove.disabled ? "The only profile cannot be deleted" : "Delete this profile";
+            remove.addEventListener("click", () => {
+              if (!confirm(`Delete the profile "${name}"? Its maps, styling and progress are removed. A backup is kept.`)) return;
+              profileAction({ action: "delete" }, `${name} deleted`);
+            });
+            actions.append(remove);
+          } else {
+            const open = el("button", { type: "button", textContent: "Switch to" });
+            open.addEventListener("click", () => profileAction({ action: "switch", name }, `Switched to ${name}`));
+            actions.append(open);
+          }
+          list.append(el("div", { className: "list-row" }, el("strong", { textContent: name }), actions));
+        });
+      }
+
+      document.getElementById("profileQuick").addEventListener("change", event => {
+        const name = event.target.value;
+        if (name !== profiles.active) profileAction({ action: "switch", name }, `Switched to ${name}`);
+      });
+
+      document.getElementById("profileName").addEventListener("change", async event => {
+        const name = tidyGhostName(event.target.value);
+        if (!name || name === profiles.active) {
+          event.target.value = profiles.active;
+          return;
+        }
+        const result = await api("/profiles", { action: "rename", name });
+        if (result?.ok) {
+          profiles = result;
+          flash(`Profile renamed to ${profiles.active}`);
+        } else {
+          flash(result?.error || "That did not work");
+        }
+        renderProfiles();
+        refreshHistory();
+      });
+
+      function createProfile(blank) {
+        const input = document.getElementById("newProfileName");
+        const name = tidyGhostName(input.value);
+        if (!name) {
+          flash("Type a name for the new profile first");
+          input.focus();
+          return;
+        }
+        profileAction({ action: "create", name, blank }, `Now using ${name}`).then(ok => {
+          if (ok) input.value = "";
+        });
+      }
+
+      document.getElementById("copyProfile").addEventListener("click", () => createProfile(false));
+      document.getElementById("blankProfile").addEventListener("click", () => createProfile(true));
+
+      // ---------- export and import ----------
+
+      document.getElementById("exportProfile").addEventListener("click", () => {
+        const shared = clone({ ...state, ghosts: state.ghosts.filter(Boolean) });
+        if (!document.getElementById("exportProgress").checked) {
+          // Share the setup, not the run: clear ghosts, ticks and the record.
+          shared.maps.forEach((map, index) => {
+            map.ghost = "";
+            map.status = index === 0 ? "current" : "default";
+            map.bloodMoon = false;
+          });
+          shared.current = "0";
+          shared.best = `0/${shared.maps.length}`;
+        }
+
+        const file = {
+          app: "Challenge Overlay",
+          kind: "profile",
+          name: profiles.active,
+          exportedAt: new Date().toISOString(),
+          state: shared
+        };
+        const link = el("a", {
+          href: URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" })),
+          download: `${profiles.active.replace(/[\\/:*?"<>|]/g, "_")}.challenge-overlay.json`
+        });
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      });
+
+      const importFile = document.getElementById("importFile");
+      document.getElementById("importProfile").addEventListener("click", () => importFile.click());
+
+      importFile.addEventListener("change", async () => {
+        const [file] = importFile.files;
+        importFile.value = "";
+        if (!file) return;
+
+        let data;
+        try {
+          data = JSON.parse((await file.text()).replace(/^﻿/, ""));
+        } catch {
+          flash("That file could not be read");
+          return;
+        }
+
+        // Accept an exported profile, or a bare state.json from an older version.
+        const imported = data && data.kind === "profile" ? data.state : data;
+        if (!imported || typeof imported !== "object" || !Array.isArray(imported.maps)) {
+          flash("That file is not a Challenge Overlay profile");
+          return;
+        }
+        const name = tidyGhostName(data.name) || file.name.replace(/(\.challenge-overlay)?\.json$/i, "");
+        const ok = await profileAction({ action: "import", name, state: imported }, "Profile imported");
+        if (ok) flash(`Imported as ${profiles.active}`);
+      });
+
+      // ---------- backups ----------
+
+      const whenText = iso => {
+        const date = new Date(iso);
+        return Number.isNaN(date.getTime())
+          ? "Unknown time"
+          : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+      };
+
+      async function refreshBackups() {
+        const data = await api("/backups");
+        const backups = data?.ok ? data.backups : [];
+        const list = document.getElementById("backupList");
+        list.innerHTML = "";
+
+        if (!backups.length) {
+          list.append(el("p", { className: "empty", textContent: "No backups yet. The first one is made the next time something changes." }));
+          return;
+        }
+
+        backups.forEach(backup => {
+          const restore = el("button", { type: "button", textContent: "Restore" });
+          restore.addEventListener("click", async () => {
+            if (!confirm(`Replace the profile you are in with the backup from ${whenText(backup.savedAt)}? Your current setup is backed up first.`)) return;
+            await flushSaves();
+            const result = await api("/backups", { action: "restore", file: backup.file });
+            if (!result?.ok) {
+              flash(result?.error || "That did not work");
+              return;
+            }
+            await loadState();
+            renderAll();
+            await saveState("Backup restored");
+            refreshBackups();
+          });
+
+          list.append(el("div", { className: "list-row" },
+            el("div", {},
+              el("strong", { textContent: whenText(backup.savedAt) }),
+              el("div", { className: "meta", textContent: `${backup.profile || "Unknown profile"} · ${backup.completed}/${backup.total} maps · ${backup.reason || "Automatic"}` })),
+            restore));
+        });
+      }
+
+      // ---------- run history ----------
+
+      let runs = [];
+
+      async function refreshHistory() {
+        const data = await api("/history");
+        runs = data?.ok ? data.runs : [];
+        renderHistory();
+      }
+
+      function shownRuns() {
+        const all = document.getElementById("historyFilter").value === "all";
+        return runs
+          .filter(run => all || String(run.profile ?? "").toLowerCase() === profiles.active.toLowerCase())
+          .sort((a, b) => String(b.endedAt).localeCompare(String(a.endedAt)));
+      }
+
+      // Counts how often each name appears, most frequent first.
+      function tally(names) {
+        const counts = new Map();
+        names.filter(Boolean).forEach(name => counts.set(name, (counts.get(name) || 0) + 1));
+        return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      }
+
+      function tallyTable(title, columnTitle, rows) {
+        const wrap = el("div", {}, el("h3", { textContent: title }));
+        if (!rows.length) {
+          wrap.append(el("p", { className: "empty", textContent: "Nothing recorded yet." }));
+          return wrap;
+        }
+        const most = rows[0][1];
+        const body = el("tbody");
+        rows.forEach(([name, count]) => {
+          const bar = el("div", { className: "bar" });
+          bar.style.width = `${Math.round((count / most) * 100)}%`;
+          body.append(el("tr", {},
+            el("td", { textContent: name }),
+            el("td", { className: "num", textContent: String(count) }),
+            el("td", { className: "bar-cell" }, bar)));
+        });
+        wrap.append(el("table", { className: "data" },
+          el("thead", {}, el("tr", {},
+            el("th", { textContent: columnTitle }),
+            el("th", { textContent: "Times" }),
+            el("th", { textContent: "" }))),
+          body));
+        return wrap;
+      }
+
+      function renderHistory() {
+        const list = shownRuns();
+        const showProfile = document.getElementById("historyFilter").value === "all";
+
+        // Headline numbers
+        const stats = document.getElementById("historyStats");
+        stats.innerHTML = "";
+        const best = list.reduce((top, run) => (run.completed > top.completed ? run : top), { completed: 0, total: 0 });
+        const average = list.length
+          ? (list.reduce((sum, run) => sum + run.completed, 0) / list.length).toFixed(1)
+          : "0";
+        [
+          [String(list.length), "Runs logged"],
+          [list.length ? `${best.completed}/${best.total}` : "0", "Best run"],
+          [average, "Average maps per run"],
+          [String(list.filter(run => run.finished).length), "Full clears"]
+        ].forEach(([value, label]) => {
+          stats.append(el("div", { className: "stat" },
+            el("div", { className: "value", textContent: value }),
+            el("div", { className: "label", textContent: label })));
+        });
+
+        // Breakdowns
+        const tables = document.getElementById("historyTables");
+        tables.innerHTML = "";
+        tables.append(
+          tallyTable("Where runs ended", "Map", tally(list.map(run => run.endedOn))),
+          tallyTable("Ghosts that ended runs", "Ghost", tally(list.map(run => run.endedBy))),
+          tallyTable("Ghosts identified", "Ghost", tally(list.flatMap(run => (run.maps || []).map(map => map.ghost)))));
+
+        // Every run, newest first
+        const runsEl = document.getElementById("historyRuns");
+        runsEl.innerHTML = "";
+        document.getElementById("clearHistory").disabled = !list.length;
+        if (!list.length) {
+          runsEl.append(el("p", { className: "empty", textContent: "No runs logged yet." }));
+          return;
+        }
+
+        const body = el("tbody");
+        list.forEach(run => {
+          const remove = el("button", { type: "button", className: "danger", textContent: "Delete", title: "Remove this run from the history" });
+          remove.addEventListener("click", async () => {
+            const result = await api("/history", { action: "delete", id: run.id });
+            if (result?.ok) {
+              runs = result.runs;
+              renderHistory();
+              flash("Run removed");
+            }
+          });
+
+          const ended = run.finished
+            ? "Completed every map"
+            : [run.endedOn, run.endedBy && `(${run.endedBy})`].filter(Boolean).join(" ") || "Not recorded";
+          const row = el("tr", {}, el("td", { textContent: whenText(run.endedAt) }));
+          if (showProfile) row.append(el("td", { textContent: run.profile || "" }));
+          row.append(
+            el("td", { textContent: `${run.completed}/${run.total}` }),
+            el("td", { textContent: ended }),
+            el("td", { textContent: run.note || "" }),
+            el("td", {}, remove));
+          row.title = (run.maps || []).map(map => `${map.name}: ${map.ghost || "?"}${map.bloodMoon ? " (BM)" : ""}`).join("\n");
+          body.append(row);
+        });
+
+        const head = el("tr", {}, el("th", { textContent: "When" }));
+        if (showProfile) head.append(el("th", { textContent: "Profile" }));
+        head.append(
+          el("th", { textContent: "Maps" }),
+          el("th", { textContent: "Ended on" }),
+          el("th", { textContent: "Note" }),
+          el("th", { textContent: "" }));
+        runsEl.append(el("table", { className: "data" }, el("thead", {}, head), body));
+      }
+
+      document.getElementById("historyFilter").addEventListener("change", renderHistory);
+
+      document.getElementById("clearHistory").addEventListener("click", async () => {
+        const all = document.getElementById("historyFilter").value === "all";
+        const question = all
+          ? "Delete every logged run, for all profiles? This cannot be undone."
+          : `Delete every logged run for the profile "${profiles.active}"? This cannot be undone.`;
+        if (!confirm(question)) return;
+        const result = await api("/history", all ? { action: "clear" } : { action: "clear", profile: profiles.active });
+        if (result?.ok) {
+          runs = result.runs;
+          renderHistory();
+          flash("History cleared");
+        }
+      });
+
+      document.getElementById("factoryReset").addEventListener("click", async () => {
+        if (!confirm("Reset this profile's text, colours, styling, maps, ghost names and progress? A backup is kept under Profiles.")) return;
+        await flushSaves();
+        await api("/backups", { action: "create", reason: "Before factory reset" });
+        state = clone(defaults);
+        renderAll();
+        await saveState("Factory reset complete");
+        refreshBackups();
+      });
+
+      document.getElementById("resetStyle").addEventListener("click", () => {
+        if (!confirm("Reset all styling to the original look? Colours, fonts and maps are kept.")) return;
+        const extraFonts = state.style.extraFonts;
+        state.style = { ...Shared.styleDefaults, extraFonts };
+        canvasChanged();
+        renderStyle();
+        saveState("Styling reset");
+      });
+
+      (async () => {
+        await loadState();
+        bindTopControls();
+        renderColours();
+        renderStyle();
+        renderGhosts();
+        renderMaps();
+        setUpPreview();
+        await refreshProfiles();
+        setUpTabs();
+        await saveState("");
+        listenForOutsideChanges();
+      })();
+    })();
+  </script>
+</body>
+</html>

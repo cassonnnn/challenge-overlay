@@ -1,0 +1,163 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "Challenge Overlay",
+  "Version": "1.1.0.0",
+  "Author": "Challenge Overlay",
+  "Description": "Controls the Challenge Overlay app from your Stream Deck: set the ghost for the map you are on, toggle Blood Moon, undo, randomise maps and end runs.",
+  "UUID": "com.challenge-overlay.controls",
+  "Category": "Challenge Overlay",
+  "CategoryIcon": "imgs/plugin/category",
+  "Icon": "imgs/plugin/icon",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20"
+  },
+  "Actions": [
+    {
+      "Name": "Ghost",
+      "UUID": "com.challenge-overlay.controls.ghost",
+      "Icon": "imgs/actions/ghost/icon",
+      "Tooltip": "Sets this ghost on the map you are playing and moves on to the next map.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "PropertyInspectorPath": "ui/ghost.html",
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/ghost/key"
+        }
+      ]
+    },
+    {
+      "Name": "More ghosts",
+      "UUID": "com.challenge-overlay.controls.more",
+      "Icon": "imgs/actions/more/icon",
+      "Tooltip": "Shows the next page of ghosts, for decks with fewer ghost keys than ghosts.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/more/key"
+        }
+      ]
+    },
+    {
+      "Name": "Ghost dial",
+      "UUID": "com.challenge-overlay.controls.dial",
+      "Icon": "imgs/actions/dial/icon",
+      "Tooltip": "Turn to choose a ghost, press to set it on the map you are playing.",
+      "Controllers": [
+        "Encoder"
+      ],
+      "UserTitleEnabled": false,
+      "Encoder": {
+        "layout": "$A0",
+        "TriggerDescription": {
+          "Rotate": "Choose a ghost",
+          "Push": "Set the ghost on the current map",
+          "Touch": "Set the ghost on the current map"
+        }
+      },
+      "States": [
+        {
+          "Image": "imgs/actions/dial/key"
+        }
+      ]
+    },
+    {
+      "Name": "Status",
+      "UUID": "com.challenge-overlay.controls.status",
+      "Icon": "imgs/actions/status/icon",
+      "Tooltip": "Shows the map you are on, your progress and your best. Press to open the controls.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/status/key"
+        }
+      ]
+    },
+    {
+      "Name": "Blood Moon",
+      "UUID": "com.challenge-overlay.controls.bloodmoon",
+      "Icon": "imgs/actions/bloodmoon/icon",
+      "Tooltip": "Marks the map you are playing as a Blood Moon, or clears it.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/bloodmoon/key"
+        }
+      ]
+    },
+    {
+      "Name": "Undo",
+      "UUID": "com.challenge-overlay.controls.undo",
+      "Icon": "imgs/actions/undo/icon",
+      "Tooltip": "Reverses the last Stream Deck press.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/undo/key"
+        }
+      ]
+    },
+    {
+      "Name": "Randomise maps",
+      "UUID": "com.challenge-overlay.controls.shuffle",
+      "Icon": "imgs/actions/shuffle/icon",
+      "Tooltip": "Shuffles the maps you have not completed yet.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/shuffle/key"
+        }
+      ]
+    },
+    {
+      "Name": "End run",
+      "UUID": "com.challenge-overlay.controls.endrun",
+      "Icon": "imgs/actions/endrun/icon",
+      "Tooltip": "Hold to log the run to History and start a fresh one.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/endrun/key"
+        }
+      ]
+    }
+  ]
+}

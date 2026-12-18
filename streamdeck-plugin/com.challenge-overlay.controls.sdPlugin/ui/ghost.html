@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head lang="en">
+  <meta charset="utf-8" />
+  <script src="sdpi-components.js"></script>
+</head>
+<body>
+  <!-- The list is filled in by the plugin from the Challenge Overlay app's own ghost list. -->
+  <sdpi-item label="Ghost">
+    <sdpi-select setting="ghost" datasource="getGhosts" loading="Loading ghosts..." placeholder="Automatic (fills in by position)" hot-reload></sdpi-select>
+  </sdpi-item>
+  <sdpi-item>
+    <p>
+      On Automatic, ghost keys fill in from your ghost list in reading order, left to right and top to bottom.
+      Copy and paste this key across as many keys as you can spare. If there are more ghosts than keys, add a
+      More ghosts key to page through the rest. Pick a ghost here to pin it to this key.
+    </p>
+  </sdpi-item>
+</body>
+</html>

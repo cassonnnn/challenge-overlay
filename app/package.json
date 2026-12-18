@@ -1,0 +1,46 @@
+{
+  "name": "challenge-overlay",
+  "productName": "Challenge Overlay",
+  "version": "7.4.1",
+  "description": "Challenge overlay and control panel for streaming",
+  "author": "Challenge Overlay",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "com.challenge.overlay",
+    "productName": "Challenge Overlay",
+    "directories": {
+      "output": "../dist"
+    },
+    "files": [
+      "main.js",
+      "icon.png",
+      "web/**/*"
+    ],
+    "extraFiles": [
+      { "from": "web/fonts/licences", "to": "licences/fonts" },
+      { "from": "web/fonts/LICENCES.txt", "to": "licences/fonts/_README.txt" }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Challenge Overlay",
+      "artifactName": "Challenge-Overlay-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  }
+}

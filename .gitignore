@@ -1,0 +1,25 @@
+# Installed packages (restore with: npm install)
+node_modules/
+
+# Built installers and packaged app output
+dist/
+dist-*/
+
+# Logs and OS clutter
+*.log
+logs/
+Thumbs.db
+desktop.ini
+
+# Third-party game artwork, not used by the app - keep out of the public repo
+phasmophobia-resonance-no-text.png
+
+# Local-only: the old Live Link version and personal stream data.
+# A snapshot of these lives on the local-archive branch, which is never pushed.
+/MEGAPOC-LIVE-LINK.ps1
+/START MEGAPOC LIVE LINK*.bat
+/README.txt
+/megapoc-controls.html
+/megapoc-overlay.html
+/state.json
+/data-backup-*/

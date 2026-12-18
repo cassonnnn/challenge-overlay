@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=800, initial-scale=1">
+  <title>Challenge Overlay</title>
+  <!-- Fonts are served by the app itself; nothing is loaded from the internet. -->
+  <link href="/fonts/fonts.css" rel="stylesheet">
+  <style>
+    :root {
+      /* Colours */
+      --title: #ffffff;
+      --best: #fff000;
+      --current: #00d7ff;
+      --map: #8d8d8d;
+      --current-map: #00ed00;
+      --complete: #ffffff;
+      --blood-moon: #ff2a2a;
+
+      /* Fonts */
+      --global-font: "Concert One", sans-serif;
+      --title-font: var(--global-font);
+      --score-font: var(--global-font);
+      --map-font: var(--global-font);
+
+      /* Layout */
+      --canvas-w: 800px;
+      --canvas-h: 1600px;
+      --origin: left;
+      --pad: 24px;
+      --scale: 1;
+      --align: left;
+      --justify: flex-start;
+      --rows: 14;
+      --col-gap: 40px;
+
+      /* Sizes */
+      --title-size: 64px;
+      --title-gap: 24px;
+      --title-case: uppercase;
+      --score-size: 38px;
+      --score-spacing: 7px;
+      --score-gap: 30px;
+      --score-case: uppercase;
+      --map-size: 31px;
+      --row-h: 38px;
+      --map-case: uppercase;
+
+      /* Text effects */
+      --weight: 400;
+      --slant: normal;
+      --tracking: 0px;
+      --stroke-w: 0px;
+      --stroke-c: #000000;
+      --shadow: none;
+
+      /* Background panel */
+      --panel-bg: transparent;
+      --panel-pad: 0px;
+      --panel-radius: 0px;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      width: var(--canvas-w);
+      height: var(--canvas-h);
+      overflow: hidden;
+      background: transparent;
+      font-family: var(--global-font);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .overlay {
+      width: var(--canvas-w);
+      height: var(--canvas-h);
+      padding: var(--pad);
+      color: var(--map);
+      text-align: var(--align);
+      user-select: none;
+    }
+
+    /* Everything visible lives in here: it shrinks to fit the text, so the
+       optional background panel hugs the content. */
+    .content {
+      display: inline-block;
+      zoom: var(--scale);
+      padding: var(--panel-pad);
+      background: var(--panel-bg);
+      border-radius: var(--panel-radius);
+      text-align: var(--align);
+      font-weight: var(--weight);
+      font-style: var(--slant);
+      letter-spacing: var(--tracking);
+      -webkit-text-stroke: var(--stroke-w) var(--stroke-c);
+      paint-order: stroke fill;
+      text-shadow: var(--shadow);
+    }
+
+    .title {
+      margin: 0 0 var(--title-gap) 0;
+      color: var(--title);
+      font-family: var(--title-font);
+      font-size: var(--title-size);
+      line-height: .95;
+      text-transform: var(--title-case);
+      white-space: nowrap;
+    }
+
+    .scores {
+      display: flex;
+      flex-direction: column;
+      gap: var(--score-spacing);
+      margin: 0 0 var(--score-gap) 0;
+    }
+
+    .score {
+      font-family: var(--score-font);
+      font-size: var(--score-size);
+      line-height: 1;
+      text-transform: var(--score-case);
+      white-space: nowrap;
+    }
+
+    .score.best { color: var(--best); }
+
+    /* Pulses when Best is beaten while "update automatically" is on. */
+    @keyframes new-record {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+    .score.best.record {
+      animation: new-record .7s ease-in-out 4;
+      transform-origin: var(--origin) center;
+    }
+    .score.current { color: var(--current); }
+
+    .maps {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(var(--rows), auto);
+      column-gap: var(--col-gap);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .map-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: var(--justify);
+      min-height: var(--row-h);
+      margin: 0;
+      padding: 0;
+      color: var(--map);
+      font-family: var(--map-font);
+      font-size: var(--map-size);
+      line-height: 1.12;
+      text-transform: var(--map-case);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .map-row.current-map { color: var(--current-map); }
+    .map-row.completed { color: var(--complete); }
+    .map-row.custom-color { color: var(--row-color); }
+    .map-row.blood-moon { color: var(--blood-moon) !important; }
+
+    .map-name { flex: 0 0 auto; }
+    .dash { margin: 0 9px; opacity: .95; }
+
+    .map-row:not(.completed) .dash,
+    .map-row:not(.completed) .ghost {
+      display: none !important;
+    }
+
+    .ghost {
+      display: inline-block;
+      max-width: 360px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: bottom;
+    }
+
+    /* Keeps (BM) markers lined up after short ghost names when left-aligned. */
+    body[data-align="left"] .ghost { min-width: 90px; }
+
+    .blood-moon-marker {
+      margin-left: 9px;
+    }
+  </style>
+</head>
+<body data-align="left">
+  <section class="overlay" aria-label="Challenge overlay">
+    <div class="content">
+      <div id="title" class="title">!MEGAPOC</div>
+      <div id="scores" class="scores">
+        <div id="bestRow" class="score best"><span id="bestLabel">BEST: </span><span id="bestValue">0/14</span></div>
+        <div id="currentRow" class="score current"><span id="currentLabel">CURRENT: </span><span id="currentValue">0</span></div>
+      </div>
+      <ul id="maps" class="maps"></ul>
+    </div>
+  </section>
+
+  <script src="/shared.js"></script>
+  <script>
+    (() => {
+      const Shared = window.OverlayShared;
+
+      const defaults = {
+        title: "!MEGAPOC",
+        best: "0/14",
+        current: "0",
+        font: "Concert One",
+        colors: {
+          title: "#ffffff",
+          best: "#fff000",
+          current: "#00d7ff",
+          map: "#8d8d8d",
+          currentMap: "#00ed00",
+          complete: "#ffffff"
+        },
+        style: { ...Shared.styleDefaults },
+        maps: [
+          { name: "POINT HOPE", ghost: "", status: "current", color: "", bloodMoon: false },
+          { name: "WOODWIND", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "TANGLEWOOD", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "EDGEFIELD", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "RIDGEVIEW", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "NELL'S", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "WILLOW", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "GRAFTON", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "BLEASDALE", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "RESTRICTED", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "MAPLE", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "PRISON", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "SUNNY", ghost: "", status: "default", color: "", bloodMoon: false },
+          { name: "BROWNSTONE", ghost: "", status: "default", color: "", bloodMoon: false }
+        ]
+      };
+
+      let state = structuredClone(defaults);
+      let lastJson = "";
+      // The Best number last shown, so a new record can be spotted.
+      let shownBest = null;
+
+      const leadingNumber = text => {
+        const match = /^\s*(\d+)/.exec(String(text));
+        return match ? Number(match[1]) : 0;
+      };
+
+      function normalize(value) {
+        const safe = value && typeof value === "object" ? value : structuredClone(defaults);
+        safe.colors = { ...defaults.colors, ...(safe.colors || {}) };
+        safe.style = Shared.normalizeStyle(safe.style);
+        safe.maps = Array.isArray(safe.maps) && safe.maps.length ? safe.maps : structuredClone(defaults.maps);
+        safe.maps = safe.maps.map(map => ({
+          name: String(map.name || ""),
+          ghost: String(map.ghost || ""),
+          status: ["default", "current", "completed"].includes(map.status) ? map.status : "default",
+          color: String(map.color || ""),
+          bloodMoon: Boolean(map.bloodMoon)
+        }));
+        safe.title = String(safe.title ?? defaults.title);
+        safe.best = String(safe.best ?? defaults.best);
+        safe.current = String(safe.current ?? defaults.current);
+        safe.font = String(safe.font ?? defaults.font);
+        safe.autoBest = Boolean(safe.autoBest);
+        return safe;
+      }
+
+      function syncCurrentToCompleted() {
+        state.current = String(
+          state.maps.filter(map => map.status === "completed").length
+        );
+        Shared.applyAutoBest(state);
+      }
+
+      function fontStack(name) {
+        const clean = Shared.cleanFontName(name);
+        return clean ? `"${clean}", sans-serif` : "";
+      }
+
+      function rgba(hex, opacityPercent) {
+        const match = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+        const value = match ? parseInt(match[1], 16) : 0;
+        const alpha = Math.min(100, Math.max(0, opacityPercent)) / 100;
+        return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+      }
+
+      function applyStyle() {
+        const s = state.style;
+        const root = document.documentElement.style;
+        const set = (name, value) => root.setProperty(name, String(value));
+        const px = value => `${value}px`;
+
+        // Colours
+        set("--title", state.colors.title);
+        set("--best", state.colors.best);
+        set("--current", state.colors.current);
+        set("--map", state.colors.map);
+        set("--current-map", state.colors.currentMap);
+        set("--complete", state.colors.complete);
+        set("--blood-moon", s.bloodMoonColor);
+
+        // Fonts
+        const globalFont = fontStack(state.font) || "sans-serif";
+        set("--global-font", globalFont);
+        set("--title-font", fontStack(s.titleFont) || globalFont);
+        set("--score-font", fontStack(s.scoreFont) || globalFont);
+        set("--map-font", fontStack(s.mapFont) || globalFont);
+
+        // Layout
+        set("--canvas-w", px(s.canvasWidth));
+        set("--canvas-h", px(s.canvasHeight));
+        set("--origin", s.align);
+        set("--pad", px(s.padding));
+        set("--scale", s.scale / 100);
+        set("--align", s.align);
+        set("--justify", { left: "flex-start", center: "center", right: "flex-end" }[s.align]);
+        set("--rows", Math.max(1, Math.ceil(state.maps.length / s.columns)));
+        set("--col-gap", px(s.columnGap));
+        document.body.dataset.align = s.align;
+
+        // Sizes
+        set("--title-size", px(s.titleSize));
+        set("--title-gap", px(s.titleGap));
+        set("--title-case", s.titleUppercase ? "uppercase" : "none");
+        set("--score-size", px(s.scoreSize));
+        set("--score-spacing", px(s.scoreSpacing));
+        set("--score-gap", px(s.scoreGap));
+        set("--score-case", s.scoreUppercase ? "uppercase" : "none");
+        set("--map-size", px(s.mapSize));
+        set("--row-h", px(s.rowHeight));
+        set("--map-case", s.mapUppercase ? "uppercase" : "none");
+
+        // Text effects. The stroke is drawn behind the fill, so only its outer
+        // half shows: double the width to get the requested outline thickness.
+        set("--weight", s.bold ? 700 : 400);
+        set("--slant", s.italic ? "italic" : "normal");
+        set("--tracking", px(s.letterSpacing));
+        set("--stroke-w", px(Math.max(0, s.outlineWidth) * 2));
+        set("--stroke-c", s.outlineColor);
+        set("--shadow", s.shadow
+          ? `${px(s.shadowX)} ${px(s.shadowY)} ${px(Math.max(0, s.shadowBlur))} ${s.shadowColor}`
+          : "none");
+
+        // Background panel
+        set("--panel-bg", s.panel ? rgba(s.panelColor, s.panelOpacity) : "transparent");
+        set("--panel-pad", s.panel ? px(s.panelPadding) : "0px");
+        set("--panel-radius", s.panel ? px(s.panelRadius) : "0px");
+      }
+
+      function render() {
+        syncCurrentToCompleted();
+        const s = state.style;
+
+        document.getElementById("title").textContent = state.title;
+        document.getElementById("title").hidden = !s.showTitle;
+
+        document.getElementById("bestLabel").textContent = s.bestLabel ? s.bestLabel + " " : "";
+        document.getElementById("bestValue").textContent = state.best;
+        const bestRow = document.getElementById("bestRow");
+        bestRow.hidden = !s.showBest;
+
+        const bestNumber = leadingNumber(state.best);
+        if (state.autoBest && shownBest !== null && bestNumber > shownBest) {
+          bestRow.classList.remove("record");
+          void bestRow.offsetWidth; // restart the animation if it is mid-pulse
+          bestRow.classList.add("record");
+        }
+        shownBest = bestNumber;
+
+        document.getElementById("currentLabel").textContent = s.currentLabel ? s.currentLabel + " " : "";
+        document.getElementById("currentValue").textContent =
+          Shared.currentText(state.current, s.currentSuffix, state.maps.length);
+        document.getElementById("currentRow").hidden = !s.showCurrent;
+
+        document.getElementById("scores").hidden = !s.showBest && !s.showCurrent;
+
+        applyStyle();
+
+        const mapsEl = document.getElementById("maps");
+        mapsEl.innerHTML = "";
+
+        state.maps.forEach((map, index) => {
+          const row = document.createElement("li");
+          row.className = "map-row";
+          if (map.status === "current") row.classList.add("current-map");
+          if (map.status === "completed") row.classList.add("completed");
+          if (map.bloodMoon) row.classList.add("blood-moon");
+          if (map.color) {
+            row.classList.add("custom-color");
+            row.style.setProperty("--row-color", map.color);
+          }
+
+          const name = document.createElement("span");
+          name.className = "map-name";
+          name.textContent = map.name;
+
+          row.appendChild(name);
+
+          // A separator is created only for a genuinely completed map that
+          // also has a ghost name. Default/current rows contain no dash node.
+          if (s.showGhosts && map.status === "completed" && map.ghost.trim() !== "") {
+            const dash = document.createElement("span");
+            dash.className = "dash";
+            dash.textContent = s.separator;
+
+            const ghost = document.createElement("span");
+            ghost.className = "ghost";
+            ghost.textContent = map.ghost;
+
+            row.append(dash, ghost);
+
+            if (map.bloodMoon && s.bloodMoonMarker) {
+              const bmMarker = document.createElement("span");
+              bmMarker.className = "blood-moon-marker";
+              bmMarker.textContent = s.bloodMoonMarker;
+              row.appendChild(bmMarker);
+            }
+          }
+
+          row.addEventListener("click", async () => {
+            const cycle = { default: "current", current: "completed", completed: "default" };
+            state.maps[index].status = cycle[state.maps[index].status] || "current";
+            await saveState();
+            render();
+          });
+
+          row.addEventListener("dblclick", async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            state.maps[index].status = "completed";
+            await saveState();
+            render();
+          });
+
+          mapsEl.appendChild(row);
+        });
+
+        // Extra maps continue underneath at the chosen text and row sizes.
+        // Nothing is ever shrunk automatically.
+      }
+
+      async function loadState() {
+        try {
+          const response = await fetch("/state?t=" + Date.now(), { cache: "no-store" });
+          if (!response.ok) return;
+          const data = normalize(await response.json());
+          data.current = String(
+            data.maps.filter(map => map.status === "completed").length
+          );
+          const json = JSON.stringify(data);
+          if (json !== lastJson) {
+            state = data;
+            lastJson = json;
+            render();
+          }
+        } catch {}
+      }
+
+      async function saveState() {
+        syncCurrentToCompleted();
+        try {
+          await fetch("/state", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(state)
+          });
+          lastJson = JSON.stringify(state);
+        } catch {}
+      }
+
+      if (document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+          render();
+          loadState();
+        });
+      } else {
+        render();
+        loadState();
+      }
+
+      // The app pushes a message the moment anything changes, so edits show
+      // instantly. The slow poll is only a safety net if that link drops.
+      try {
+        const events = new EventSource("/events");
+        events.onmessage = loadState;
+      } catch {}
+      setInterval(loadState, 2000);
+    })();
+  </script>
+</body>
+</html>

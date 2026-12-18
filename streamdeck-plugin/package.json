@@ -1,0 +1,14 @@
+{
+  "name": "challenge-overlay-streamdeck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stream Deck plugin for Challenge Overlay",
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.6"
+  },
+  "devDependencies": {
+    "@elgato/cli": "^1.10.5",
+    "esbuild": "^0.28.2"
+  }
+}
