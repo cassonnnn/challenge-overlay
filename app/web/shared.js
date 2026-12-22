@@ -66,13 +66,20 @@
     extraFonts: ""
   };
 
-  // Fonts loaded by the overlay from Google Fonts.
+  // Fonts bundled with the app. After adding one here, run fetch-fonts.mjs.
   const fonts = [
-    "Concert One", "Anton", "Bangers", "Bebas Neue", "Black Ops One", "Butcherman",
-    "Creepster", "Fredoka", "Inter", "Luckiest Guy", "Montserrat", "Nosifer",
-    "Orbitron", "Oswald", "Permanent Marker", "Poppins", "Press Start 2P",
-    "Righteous", "Roboto Condensed", "Rubik", "Russo One", "Special Elite",
-    "Staatliches", "Teko"
+    "Concert One", "Abril Fatface", "Alfa Slab One", "Anton", "Architects Daughter",
+    "Archivo Black", "Audiowide", "Bangers", "Barlow Condensed", "Bebas Neue", "Black Ops One",
+    "Bungee", "Butcherman", "Caveat", "Chakra Petch", "Changa One", "Cinzel", "Comfortaa",
+    "Comic Neue", "Creepster", "Eater", "Exo 2", "Fjalla One", "Fredoka", "Frijole", "Fugaz One",
+    "Gloria Hallelujah", "Griffy", "Henny Penny", "Inter", "Jolly Lodger", "Kanit", "Lacquer",
+    "Lexend", "Lilita One", "Lobster", "Luckiest Guy", "MedievalSharp", "Metal Mania", "Montserrat",
+    "Mystery Quest", "New Rocker", "Nosifer", "Nunito", "Orbitron", "Oswald", "Pacifico",
+    "Passion One", "Patrick Hand", "Permanent Marker", "Pirata One", "Playfair Display", "Poppins",
+    "Press Start 2P", "Rajdhani", "Righteous", "Roboto Condensed", "Rock Salt", "Rubik",
+    "Rubik Distressed", "Rubik Glitch", "Rubik Mono One", "Rubik Wet Paint", "Russo One", "Rye",
+    "Satisfy", "Shadows Into Light", "Share Tech Mono", "Sigmar One", "Silkscreen", "Special Elite",
+    "Staatliches", "Teko", "Titan One", "Ultra", "Uncial Antiqua", "VT323"
   ];
 
   const defaultColors = {
@@ -151,8 +158,118 @@
       ghost: "",
       status: index === 0 ? "current" : "default",
       color: "",
-      bloodMoon: false
+      bloodMoon: false,
+      extraRuns: []
     }));
+  }
+
+  // ---------- back-to-back runs ----------
+  // With "Back to back" on, the run carries on after every map is completed.
+  // The first run of a map is its own ghost, status and bloodMoon. Any later
+  // runs are listed in map.extraRuns, as many as are played. Only the last one
+  // in the list can be unfinished.
+
+  function normalizeExtraRuns(value) {
+    const out = [];
+    for (const run of Array.isArray(value) ? value : []) {
+      if (!run || typeof run !== "object") continue;
+      out.push({ ghost: String(run.ghost || ""), done: Boolean(run.done), bloodMoon: Boolean(run.bloodMoon) });
+      if (!run.done) break;
+    }
+    return out;
+  }
+
+  // The next extra run of a map, added to its list if it is not there yet.
+  function nextExtraRun(map) {
+    if (!Array.isArray(map.extraRuns)) map.extraRuns = [];
+    const last = map.extraRuns[map.extraRuns.length - 1];
+    if (last && !last.done) return last;
+    const run = { ghost: "", done: false, bloodMoon: false };
+    map.extraRuns.push(run);
+    return run;
+  }
+
+  // The finished runs of one map, in the order they were played.
+  function finishedRuns(state, map) {
+    if (map.status !== "completed") return [];
+    const first = { ghost: map.ghost, bloodMoon: map.bloodMoon };
+    if (!state.backToBack) return [first];
+    return [first, ...normalizeExtraRuns(map.extraRuns).filter(run => run.done)];
+  }
+
+  // The number typed for "Going for", or 0 for none.
+  const normalizeGoal = value => Math.min(9999, Math.max(0, Math.round(Number(value) || 0)));
+
+  // What Best is out of: the number of maps, or the goal of a back-to-back
+  // run, e.g. 34 for doing 17 maps twice.
+  function runTotal(state) {
+    return (state.backToBack && normalizeGoal(state.backToBackGoal)) || state.maps.length;
+  }
+
+  // Shows Best out of the current total, keeping the record itself. Text that
+  // is not in the "17/17" form is left as typed.
+  function retotalBest(state) {
+    state.best = String(state.best).replace(/^(\s*\d+\s*\/\s*)\d+(\s*)$/, `$1${runTotal(state)}$2`);
+  }
+
+  const leadingNumber = text => Number((/^\s*(\d+)/.exec(String(text)) || [])[1] || 0);
+
+  // Ticks or unticks "Back to back". Normal and back-to-back runs each have
+  // their own Best; the one not in use waits in parkedBest.
+  function setBackToBack(state, on) {
+    if (Boolean(state.backToBack) === on) return;
+    const parked = state.parkedBest;
+    state.parkedBest = state.best;
+    state.backToBack = on;
+    if (parked && !(on && leadingNumber(state.best) > leadingNumber(parked))) {
+      state.best = parked;
+    } else if (on) {
+      // First time, or a normal run has since beaten it: carry the record over.
+      if (normalizeGoal(state.backToBackGoal)) retotalBest(state);
+    } else if (/^\s*\d+\s*\/\s*\d+\s*$/.test(state.best)) {
+      state.best = `${Math.min(leadingNumber(state.best), state.maps.length)}/${state.maps.length}`;
+    }
+    settle(state);
+  }
+
+  // Every map done at least once.
+  const everyMapDone = state => state.maps.length > 0 && state.maps.every(map => map.status === "completed");
+
+  // The repeat being played once every map has been done: which map, and which
+  // round (2 or more). Null while first runs remain, or with "Back to back" off.
+  function currentRepeat(state) {
+    if (!state.backToBack || !everyMapDone(state)) return null;
+    const counts = state.maps.map(map => finishedRuns(state, map).length);
+    const round = Math.min(...counts) + 1;
+    // Like the first round: the map after the last one done, else the first open one.
+    const last = counts.findLastIndex(count => count >= round);
+    const next = counts.findIndex((count, index) => index > last && count < round);
+    return { index: next !== -1 ? next : counts.findIndex(count => count < round), round };
+  }
+
+  // True once at least one map has been repeated in the current round.
+  function repeatStarted(state) {
+    const repeat = currentRepeat(state);
+    return Boolean(repeat) && state.maps.some(map => finishedRuns(state, map).length >= repeat.round);
+  }
+
+  // All finished runs as a flat list, for the run history.
+  function finishedRunList(state) {
+    const perMap = state.maps.map(map => finishedRuns(state, map)
+      .map((run, round) => ({ round, name: map.name, ghost: run.ghost, bloodMoon: run.bloodMoon })));
+    return perMap.flat()
+      .sort((a, b) => a.round - b.round)
+      .map(({ round, ...run }) => run);
+  }
+
+  // Empties every map for a new run. The first map becomes Current.
+  function clearProgress(maps) {
+    maps.forEach((map, index) => {
+      map.ghost = "";
+      map.status = index === 0 ? "current" : "default";
+      map.bloodMoon = false;
+      map.extraRuns = [];
+    });
   }
 
   // Fills in anything missing so the rest of the code can rely on every field.
@@ -168,29 +285,37 @@
       ghost: String((map && map.ghost) || ""),
       status: ["default", "current", "completed"].includes(map && map.status) ? map.status : "default",
       color: String((map && map.color) || ""),
-      bloodMoon: Boolean(map && map.bloodMoon)
+      bloodMoon: Boolean(map && map.bloodMoon),
+      extraRuns: normalizeExtraRuns(map && map.extraRuns)
     }));
     safe.title = String(safe.title ?? "!MEGAPOC");
     safe.best = String(safe.best ?? `0/${safe.maps.length}`);
     safe.font = String(safe.font ?? "Concert One");
     safe.autoBest = Boolean(safe.autoBest);
+    safe.backToBack = Boolean(safe.backToBack);
+    safe.backToBackGoal = normalizeGoal(safe.backToBackGoal);
+    safe.parkedBest = String(safe.parkedBest ?? "");
     safe.current = String(completedCount(safe));
     return safe;
   }
 
+  // The Current number. Back-to-back runs carry it on past the number of maps.
   function completedCount(state) {
-    return state.maps.filter(map => map.status === "completed").length;
+    return state.maps.reduce((sum, map) => sum + finishedRuns(state, map).length, 0);
   }
 
   // When "update Best automatically" is on, raises Best as soon as the number
   // of completed maps passes it. Returns true if Best changed.
   function applyAutoBest(state) {
     if (!state.autoBest) return false;
+    // The first round of a back-to-back run also counts for the normal Best.
+    if (state.backToBack && state.parkedBest) {
+      const firstRound = state.maps.filter(map => map.status === "completed").length;
+      if (firstRound > leadingNumber(state.parkedBest)) state.parkedBest = `${firstRound}/${state.maps.length}`;
+    }
     const completed = completedCount(state);
-    const match = /^\s*(\d+)/.exec(String(state.best));
-    const best = match ? Number(match[1]) : 0;
-    if (completed <= best) return false;
-    state.best = `${completed}/${state.maps.length}`;
+    if (completed <= leadingNumber(state.best)) return false;
+    state.best = `${completed}/${runTotal(state)}`;
     return true;
   }
 
@@ -217,10 +342,15 @@
     if (nextIndex !== -1) state.maps[nextIndex].status = "current";
   }
 
-  // The map being played: the one marked current, else the first unfinished one.
+  // The map being played: the one marked current, else the first unfinished
+  // one, else the next back-to-back repeat.
   function currentMapIndex(state) {
     const marked = state.maps.findIndex(map => map.status === "current");
-    return marked !== -1 ? marked : state.maps.findIndex(map => map.status !== "completed");
+    if (marked !== -1) return marked;
+    const unfinished = state.maps.findIndex(map => map.status !== "completed");
+    if (unfinished !== -1) return unfinished;
+    const repeat = currentRepeat(state);
+    return repeat ? repeat.index : -1;
   }
 
   // Keeps Current and Best in step after any change to the maps.
@@ -230,18 +360,17 @@
   }
 
   function resetRun(state) {
-    state.maps.forEach((map, index) => {
-      map.ghost = "";
-      map.status = index === 0 ? "current" : "default";
-      map.bloodMoon = false;
-    });
+    clearProgress(state.maps);
     settle(state);
   }
 
   // Shuffles the maps that are not completed yet. Completed maps stay put.
+  // In a back-to-back round, that means the maps not yet repeated.
   function shuffleOpenMaps(state, random = Math.random) {
+    const repeat = currentRepeat(state);
+    const isDone = map => (repeat ? finishedRuns(state, map).length >= repeat.round : map.status === "completed");
     const openSlots = state.maps
-      .map((map, index) => (map.status === "completed" ? -1 : index))
+      .map((map, index) => (isDone(map) ? -1 : index))
       .filter(index => index >= 0);
     if (openSlots.length < 2) return false;
 
@@ -264,29 +393,34 @@
     const refuse = message => ({ ok: false, message });
     const index = currentMapIndex(state);
     const map = index === -1 ? null : state.maps[index];
+    const repeat = currentRepeat(state);
+    // Where the run being played is stored: the map itself, or an extra run.
+    const run = repeat ? nextExtraRun(map) : map;
+    const finish = () => {
+      if (repeat) run.done = true;
+      else map.status = "completed";
+      setNextMapCurrent(state, index);
+      settle(state);
+    };
 
     switch (request.action) {
       case "ghost": {
         const name = tidyName(request.name);
         if (!name) return refuse("No ghost was given");
         if (!map) return refuse("Every map is already completed");
-        map.ghost = name;
-        map.status = "completed";
-        setNextMapCurrent(state, index);
-        settle(state);
+        run.ghost = name;
+        finish();
         return done(`${map.name}: ${name}`);
       }
       case "complete": {
         if (!map) return refuse("Every map is already completed");
-        map.status = "completed";
-        setNextMapCurrent(state, index);
-        settle(state);
+        finish();
         return done(`${map.name} completed`);
       }
       case "bloodMoon": {
         if (!map) return refuse("Every map is already completed");
-        map.bloodMoon = !map.bloodMoon;
-        return done(map.bloodMoon ? `Blood Moon on ${map.name}` : `Blood Moon off for ${map.name}`);
+        run.bloodMoon = !run.bloodMoon;
+        return done(run.bloodMoon ? `Blood Moon on ${map.name}` : `Blood Moon off for ${map.name}`);
       }
       case "shuffle":
         return shuffleOpenMaps(state) ? done("Remaining maps randomised") : refuse("Not enough unfinished maps to shuffle");
@@ -302,20 +436,24 @@
   function statusOf(state) {
     const index = currentMapIndex(state);
     const map = index === -1 ? null : state.maps[index];
+    const repeat = currentRepeat(state);
+    const run = repeat ? normalizeExtraRuns(map.extraRuns).find(extra => !extra.done) : map;
     return {
       title: state.title,
       best: state.best,
       completed: completedCount(state),
-      total: state.maps.length,
+      total: runTotal(state),
       finished: index === -1,
       currentMap: map ? map.name : "",
-      bloodMoon: Boolean(map && map.bloodMoon),
+      bloodMoon: Boolean(run && run.bloodMoon),
       ghosts: state.ghosts.filter(Boolean)
     };
   }
 
   const api = {
     styleDefaults, fonts, defaultGhosts, cleanFontName, parseExtraFonts, normalizeStyle, currentText,
+    normalizeExtraRuns, nextExtraRun, finishedRuns, normalizeGoal, runTotal, retotalBest, setBackToBack, repeatStarted,
+    everyMapDone, currentRepeat, finishedRunList, clearProgress,
     normalizeState, completedCount, applyAutoBest, setNextMapCurrent, currentMapIndex,
     resetRun, shuffleOpenMaps, applyAction, statusOf
   };

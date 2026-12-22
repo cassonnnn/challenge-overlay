@@ -4,7 +4,59 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Challenge Overlay</title>
+  <!-- The bundled fonts, so font lists can show each name in its own font. -->
+  <link href="/fonts/fonts.css" rel="stylesheet">
   <style>
+    /* Every colour of the panel itself, light and dark. */
+    :root {
+      color-scheme: light;
+      --page: #e7e7e7;
+      --panel: #f8f8f8;
+      --field: #fff;
+      --hover: #ededed;
+      --hover-item: #e8e8e8;
+      --grip: #f1f1f1;
+      --code: #e3e3e3;
+      --table-head: #eee;
+      --note: #e6f3e6;
+      --line-strong: #888;
+      --line-edge: #999;
+      --line-field: #aaa;
+      --line-box: #bbb;
+      --line-table: #ccc;
+      --line-faint: #ddd;
+      --text: #202020;
+      --text-strong: #111;
+      --text-field: #000;
+      --text-soft: #555;
+      --text-dim: #666;
+      --danger: #9b111e;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #121214;
+      --panel: #1b1b1f;
+      --field: #26262b;
+      --hover: #34343b;
+      --hover-item: #3a3a42;
+      --grip: #2e2e34;
+      --code: #2e2e34;
+      --table-head: #2e2e34;
+      --note: #1c2f1f;
+      --line-strong: #5a5a64;
+      --line-edge: #3a3a42;
+      --line-field: #4a4a54;
+      --line-box: #3a3a42;
+      --line-table: #3a3a42;
+      --line-faint: #3a3a42;
+      --text: #e4e4e8;
+      --text-strong: #f2f2f5;
+      --text-field: #f2f2f5;
+      --text-soft: #b4b4be;
+      --text-dim: #a4a4ae;
+      --danger: #ff8088;
+    }
+
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body {
@@ -12,8 +64,8 @@
       height: 100vh;
       overflow: hidden;
       font-family: Arial, sans-serif;
-      background: #e7e7e7;
-      color: #202020;
+      background: var(--page);
+      color: var(--text);
     }
 
     /* Controls on the left, live preview on the right. */
@@ -31,7 +83,7 @@
       display: flex;
       flex-direction: column;
       min-width: 0;
-      border-left: 1px solid #999;
+      border-left: 1px solid var(--line-edge);
     }
     .preview-bar {
       display: flex;
@@ -39,8 +91,8 @@
       justify-content: space-between;
       gap: 10px;
       padding: 8px 12px;
-      background: #f8f8f8;
-      border-bottom: 1px solid #aaa;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line-field);
       font-size: 14px;
     }
     .preview-bar select { width: auto; padding: 5px 8px; }
@@ -62,6 +114,8 @@
       width: 800px;
       height: 1600px;
       border: 0;
+      /* Same scheme as the overlay page, or the browser fills it with white. */
+      color-scheme: light;
       outline: 2px dashed rgba(128, 128, 128, .55);
       transform-origin: top left;
       pointer-events: none;
@@ -71,7 +125,7 @@
       display: flex;
       gap: 6px;
       margin: 0 0 18px;
-      border-bottom: 1px solid #bbb;
+      border-bottom: 1px solid var(--line-box);
     }
     .tab {
       margin-bottom: -1px;
@@ -80,19 +134,19 @@
       border-bottom: 0;
       border-radius: 6px 6px 0 0;
       background: transparent;
-      color: #555;
+      color: var(--text-soft);
     }
     .tab.active {
-      border-color: #bbb;
-      background: #fff;
-      color: #111;
+      border-color: var(--line-box);
+      background: var(--field);
+      color: var(--text-strong);
     }
 
     .style-group {
       margin-top: 8px;
-      border: 1px solid #bbb;
+      border: 1px solid var(--line-box);
       border-radius: 6px;
-      background: #fff;
+      background: var(--field);
     }
     .style-group summary {
       padding: 10px 12px;
@@ -101,7 +155,7 @@
       cursor: pointer;
       user-select: none;
     }
-    .style-group[open] summary { border-bottom: 1px solid #ddd; }
+    .style-group[open] summary { border-bottom: 1px solid var(--line-faint); }
     .style-group .grid { padding: 12px; }
     .style-group .group-reset { padding: 0 12px 12px; }
     .style-group .group-reset button { padding: 5px 9px; font-size: 12px; font-weight: 400; }
@@ -115,16 +169,18 @@
     .slider-row input[type="number"] {
       width: 74px;
       padding: 7px 8px;
-      border: 1px solid #aaa;
+      border: 1px solid var(--line-field);
       border-radius: 5px;
+      background: var(--field);
+      color: var(--text-field);
       font: 14px Arial, sans-serif;
     }
-    .slider-row .unit { width: 18px; color: #666; font-size: 13px; }
+    .slider-row .unit { width: 18px; color: var(--text-dim); font-size: 13px; }
     input[type="checkbox"].toggle { width: 20px; height: 20px; margin: 0; cursor: pointer; }
     code {
       padding: 2px 5px;
       border-radius: 4px;
-      background: #e3e3e3;
+      background: var(--code);
       font-size: 12px;
       user-select: all;
     }
@@ -132,17 +188,17 @@
       width: min(760px, 100%);
       margin: 0 auto;
       padding: 20px;
-      background: #f8f8f8;
-      border: 1px solid #aaa;
+      background: var(--panel);
+      border: 1px solid var(--line-field);
       border-radius: 10px;
       box-shadow: 0 8px 28px rgba(0,0,0,.18);
     }
     h1 { margin: 0 0 6px; font-size: 24px; }
-    .subtitle { margin: 0 0 20px; color: #555; font-size: 14px; }
+    .subtitle { margin: 0 0 20px; color: var(--text-soft); font-size: 14px; }
     .section {
       margin-top: 20px;
       padding-top: 18px;
-      border-top: 1px solid #ccc;
+      border-top: 1px solid var(--line-table);
     }
     .section h2 { margin: 0 0 12px; font-size: 17px; }
     .grid {
@@ -155,20 +211,44 @@
     input[type="text"], select {
       width: 100%;
       padding: 8px 10px;
-      border: 1px solid #aaa;
+      border: 1px solid var(--line-field);
       border-radius: 5px;
-      background: white;
+      background: var(--field);
+      color: var(--text-field);
       font: 14px Arial, sans-serif;
     }
     input[type="color"] {
       width: 52px;
       height: 34px;
       padding: 2px;
-      border: 1px solid #888;
+      border: 1px solid var(--line-strong);
       border-radius: 5px;
-      background: white;
+      background: var(--field);
       cursor: pointer;
     }
+
+    /* Font lists: every name is written in its own font. The browser's normal
+       drop-down cannot show bundled fonts, so these use the stylable kind.
+       Where that is missing, the list still works in plain text. */
+    .font-select, .font-select::picker(select) { appearance: base-select; }
+    .font-select { min-height: 36px; font-size: 17px; }
+    .font-select::picker(select) {
+      max-height: 420px;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      background: var(--field);
+      color: var(--text-field);
+      box-shadow: 0 5px 16px rgba(0,0,0,.3);
+    }
+    .font-select option {
+      min-height: 38px;
+      padding: 5px 10px;
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .font-select option:hover, .font-select option:focus { background: var(--hover-item); }
     .colour-row {
       display: flex;
       align-items: center;
@@ -178,7 +258,7 @@
 
     .autocomplete-note {
       margin: 10px 0 0;
-      color: #666;
+      color: var(--text-dim);
       font-size: 12px;
     }
 
@@ -196,9 +276,9 @@
       right: 0;
       max-height: 190px;
       overflow-y: auto;
-      border: 1px solid #888;
+      border: 1px solid var(--line-strong);
       border-radius: 5px;
-      background: #fff;
+      background: var(--field);
       box-shadow: 0 5px 16px rgba(0,0,0,.22);
     }
 
@@ -210,10 +290,10 @@
       width: 100%;
       padding: 8px 10px;
       border: 0;
-      border-bottom: 1px solid #ddd;
+      border-bottom: 1px solid var(--line-faint);
       border-radius: 0;
-      background: #fff;
-      color: #111;
+      background: var(--field);
+      color: var(--text-strong);
       text-align: left;
       font-weight: 400;
     }
@@ -224,7 +304,7 @@
 
     .ghost-suggestion:hover,
     .ghost-suggestion.active {
-      background: #e8e8e8;
+      background: var(--hover-item);
     }
     .hex {
       width: 100px !important;
@@ -240,11 +320,39 @@
       gap: 8px;
       align-items: center;
       padding: 8px;
-      border: 1px solid #bbb;
+      border: 1px solid var(--line-box);
       border-radius: 6px;
-      background: white;
+      background: var(--field);
     }
     .map-row input, .map-row select { min-width: 0; }
+
+    /* Back to back: each map with a box for every extra run. */
+    .back-to-back { margin-top: 12px; }
+    #backToBackGoalInput {
+      width: 90px;
+      padding: 8px 10px;
+      border: 1px solid var(--line-field);
+      border-radius: 5px;
+      background: var(--field);
+      color: var(--text-field);
+      font: 14px Arial, sans-serif;
+    }
+    .goal-hint { color: var(--text-dim); font-size: 12px; }
+    .extra-row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--line-box);
+      border-radius: 6px;
+      background: var(--field);
+    }
+    .extra-row.locked { opacity: .55; }
+    .extra-runs { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .extra-run { display: flex; align-items: center; gap: 6px; }
+    .extra-run .ghost-field-wrap { width: 130px; }
+    .extra-run button { padding: 5px 9px; }
     .map-row input[type="color"] { width: 42px; height: 32px; }
 
     .bm-toggle {
@@ -254,7 +362,7 @@
       gap: 4px;
       font-size: 12px;
       font-weight: 700;
-      color: #9b111e;
+      color: var(--danger);
       white-space: nowrap;
     }
 
@@ -271,10 +379,10 @@
       justify-content: center;
       align-self: stretch;
       min-height: 34px;
-      border: 1px solid #aaa;
+      border: 1px solid var(--line-field);
       border-radius: 5px;
-      background: #f1f1f1;
-      color: #555;
+      background: var(--grip);
+      color: var(--text-soft);
       font-size: 20px;
       line-height: 1;
       cursor: grab;
@@ -289,21 +397,21 @@
     }
 
     .map-row.drag-over {
-      outline: 2px dashed #555;
+      outline: 2px dashed var(--text-soft);
       outline-offset: 2px;
     }
 
     button {
-      border: 1px solid #888;
+      border: 1px solid var(--line-strong);
       border-radius: 5px;
       padding: 8px 11px;
-      background: white;
-      color: #111;
+      background: var(--field);
+      color: var(--text-strong);
       font-weight: 700;
       cursor: pointer;
     }
-    button:hover { background: #ededed; }
-    button.danger { color: #9b111e; }
+    button:hover { background: var(--hover); }
+    button.danger { color: var(--danger); }
     .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .status {
       position: fixed;
@@ -321,7 +429,7 @@
     .status:empty { display: none; }
     .tip {
       margin-top: 14px;
-      color: #555;
+      color: var(--text-soft);
       font-size: 13px;
       line-height: 1.4;
     }
@@ -334,7 +442,7 @@
       padding: 10px 12px;
       border: 1px solid #1c571c;
       border-radius: 6px;
-      background: #e6f3e6;
+      background: var(--note);
       font-size: 14px;
       line-height: 1.4;
     }
@@ -353,6 +461,7 @@
       font-size: 13px;
       white-space: nowrap;
     }
+    .quick-options { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 18px; }
     .profile-quick select { width: auto; max-width: 220px; }
     .inline-row { display: flex; align-items: center; gap: 10px; }
     .inline-row > input[type="text"] { flex: 1; min-width: 0; }
@@ -373,12 +482,12 @@
       justify-content: space-between;
       gap: 10px;
       padding: 8px 10px;
-      border: 1px solid #bbb;
+      border: 1px solid var(--line-box);
       border-radius: 6px;
-      background: #fff;
+      background: var(--field);
       font-size: 14px;
     }
-    .list-row .meta { color: #666; font-size: 12px; }
+    .list-row .meta { color: var(--text-dim); font-size: 12px; }
     .list-row button { padding: 5px 10px; font-size: 12px; }
     .badge {
       padding: 2px 8px;
@@ -395,38 +504,45 @@
     }
     .stat {
       padding: 10px;
-      border: 1px solid #bbb;
+      border: 1px solid var(--line-box);
       border-radius: 6px;
-      background: #fff;
+      background: var(--field);
     }
     .stat .value { font-size: 22px; font-weight: 700; }
-    .stat .label { color: #666; font-size: 12px; }
+    .stat .label { color: var(--text-dim); font-size: 12px; }
     table.data {
       width: 100%;
       border-collapse: collapse;
-      background: #fff;
+      background: var(--field);
       font-size: 13px;
     }
     table.data th, table.data td {
       padding: 6px 8px;
-      border: 1px solid #ccc;
+      border: 1px solid var(--line-table);
       text-align: left;
       vertical-align: middle;
     }
-    table.data th { background: #eee; }
+    table.data th { background: var(--table-head); }
     table.data td.num { width: 56px; text-align: right; }
     table.data td.bar-cell { width: 40%; }
     table.data button { padding: 3px 8px; font-size: 12px; }
     .bar { height: 9px; min-width: 3px; border-radius: 4px; background: #267326; }
-    .empty { margin: 0; color: #666; font-size: 13px; }
+    .empty { margin: 0; color: var(--text-dim); font-size: 13px; }
     dialog {
       width: min(480px, 92vw);
       padding: 20px;
-      border: 1px solid #888;
+      border: 1px solid var(--line-strong);
       border-radius: 10px;
-      color: #202020;
+      background: var(--field);
+      color: var(--text);
     }
     dialog::backdrop { background: rgba(0, 0, 0, .45); }
+    #notesDialog { width: min(560px, 92vw); }
+    .notes-list { max-height: 60vh; overflow-y: auto; font-size: 14px; line-height: 1.45; }
+    .notes-list h3 { margin: 14px 0 2px; font-size: 15px; }
+    .notes-list p { margin: 0; color: var(--text-soft); }
+    .notes-list .version { margin-top: 4px; color: var(--text-dim); font-size: 13px; }
+    button.link { padding: 0; border: 0; background: none; color: inherit; font-size: inherit; font-weight: 400; text-decoration: underline; }
     dialog h2 { margin: 0 0 6px; font-size: 18px; }
     button.primary { border-color: #1c571c; background: #267326; color: #fff; }
     button.primary:hover { background: #1f5f1f; }
@@ -470,9 +586,14 @@
         <h1>Challenge Overlay</h1>
         <p class="subtitle">Changes appear on the stream overlay instantly.</p>
       </div>
-      <label class="profile-quick">Profile
-        <select id="profileQuick" title="Switch to another profile"></select>
-      </label>
+      <div class="quick-options">
+        <label class="profile-quick" title="Makes this window dark. The stream overlay is not affected.">
+          <input id="darkModeInput" type="checkbox" class="toggle"> Dark mode
+        </label>
+        <label class="profile-quick">Profile
+          <select id="profileQuick" title="Switch to another profile"></select>
+        </label>
+      </div>
     </div>
 
     <div class="tabs">
@@ -511,6 +632,18 @@
         <button id="resetProgress" type="button" title="Log this run to History, then start a fresh one">End run / reset</button>
         <button id="factoryReset" class="danger" type="button">Factory reset</button>
       </div>
+    </section>
+
+    <section class="section">
+      <h2>Back to back</h2>
+      <label class="check"><input id="backToBackInput" type="checkbox" class="toggle"> Going back to back</label>
+      <p class="autocomplete-note">For carrying on after every map is completed. Extra ghosts are listed after the first one, and CURRENT keeps counting past the number of maps. Unticking this hides the extra runs without deleting them, and puts Best back to what it was.</p>
+      <div id="backToBackGoalRow" class="inline-row back-to-back" hidden>
+        <label for="backToBackGoalInput">Going for</label>
+        <input id="backToBackGoalInput" type="number" min="1" max="9999" step="1">
+        <span id="backToBackGoalHint" class="goal-hint"></span>
+      </div>
+      <div id="backToBackMaps" class="maps back-to-back" hidden></div>
     </section>
    </div>
 
@@ -608,7 +741,7 @@
    </div>
 
     <div id="status" class="status" aria-live="polite"></div>
-    <p class="tip">OBS Browser Source: <code>http://127.0.0.1:8767/megapoc-overlay.html</code> at <strong id="obsSize">800 x 1600</strong>. Closing this window keeps the overlay running in the system tray.</p>
+    <p class="tip">OBS Browser Source: <code>http://127.0.0.1:8767/megapoc-overlay.html</code> at <strong id="obsSize">800 x 1600</strong>. Closing this window keeps the overlay running in the system tray. <span id="appVersion"></span> <button id="showNotes" class="link" type="button">What's new</button></p>
   </main>
  </div>
 
@@ -630,6 +763,14 @@
     <button id="endRunLog" class="primary" type="button">Log run and reset</button>
     <button id="endRunSkip" type="button">Reset without logging</button>
     <button id="endRunCancel" type="button">Cancel</button>
+  </div>
+ </dialog>
+
+ <dialog id="notesDialog" aria-labelledby="notesTitle">
+  <h2 id="notesTitle">What's new</h2>
+  <div id="notesList" class="notes-list"></div>
+  <div class="buttons">
+    <button id="notesClose" class="primary" type="button">Got it</button>
   </div>
  </dialog>
 
@@ -706,6 +847,8 @@
       ];
       defaults.ghosts = [...defaultGhosts];
       defaults.autoBest = false;
+      defaults.backToBack = false;
+      defaults.backToBackGoal = 0;
 
       const colourDefinitions = [
         ["title", "Title colour"],
@@ -717,7 +860,7 @@
       ];
 
       const clone = obj => JSON.parse(JSON.stringify(obj));
-      let state = clone(defaults);
+      let state = normalize(clone(defaults));
       let saveTimer = null;
       let draggedMapIndex = null;
 
@@ -735,20 +878,22 @@
           ghost: String(map.ghost || ""),
           status: ["default", "current", "completed"].includes(map.status) ? map.status : "default",
           color: String(map.color || ""),
-          bloodMoon: Boolean(map.bloodMoon)
+          bloodMoon: Boolean(map.bloodMoon),
+          extraRuns: Shared.normalizeExtraRuns(map.extraRuns)
         }));
         safe.title = String(safe.title ?? defaults.title);
         safe.best = String(safe.best ?? defaults.best);
         safe.current = String(safe.current ?? defaults.current);
         safe.font = String(safe.font ?? defaults.font);
         safe.autoBest = Boolean(safe.autoBest);
+        safe.backToBack = Boolean(safe.backToBack);
+        safe.backToBackGoal = Shared.normalizeGoal(safe.backToBackGoal);
+        safe.parkedBest = String(safe.parkedBest ?? "");
         return safe;
       }
 
       function syncCurrentToCompleted() {
-        state.current = String(
-          state.maps.filter(map => map.status === "completed").length
-        );
+        state.current = String(Shared.completedCount(state));
         const currentInput = document.getElementById("currentInput");
         if (currentInput) currentInput.value = state.current;
 
@@ -811,12 +956,54 @@
         if (!document.querySelector('[data-pane="profiles"]').hidden) refreshBackups();
       }
 
+      // ---------- dark mode ----------
+      // A setting of the app, not of a profile. The app serves this page already
+      // dark when it is on, so it never opens white first.
+
+      const darkModeInput = document.getElementById("darkModeInput");
+      darkModeInput.checked = document.documentElement.dataset.theme === "dark";
+      darkModeInput.addEventListener("change", async () => {
+        const darkMode = darkModeInput.checked;
+        document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+        const result = await api("/settings", { darkMode });
+        flash(result?.ok ? `Dark mode is ${darkMode ? "on" : "off"}` : "Dark mode could not be saved");
+      });
+
+      // ---------- patch notes ----------
+      // Pops up by itself once, the first time this window opens after an update.
+
+      const notesDialog = document.getElementById("notesDialog");
+
+      function openNotes(entries) {
+        if (!entries.length || notesDialog.open) return;
+        document.getElementById("notesList").replaceChildren(...entries.flatMap(entry => [
+          el("p", { className: "version", textContent: `Version ${entry.version}` }),
+          ...entry.notes.flatMap(note => [
+            el("h3", { textContent: note.title }),
+            el("p", { textContent: note.text })
+          ])
+        ]));
+        notesDialog.showModal();
+      }
+
+      async function showUnreadNotes() {
+        openNotes((await api("/patch-notes"))?.unread || []);
+      }
+
+      document.getElementById("notesClose").addEventListener("click", () => notesDialog.close());
+      // However it was closed, it does not come back until the next update.
+      notesDialog.addEventListener("close", () => api("/settings", { notesSeen: true }));
+      document.getElementById("showNotes").addEventListener("click", async () => {
+        openNotes((await api("/patch-notes"))?.latest || []);
+      });
+
       // ---------- app updates ----------
       // The app downloads a newer version of itself in the background. Once it
       // is ready, a banner offers to install it now instead of at the next quit.
 
       async function refreshUpdateBanner() {
         const status = await api("/status");
+        if (status?.version) document.getElementById("appVersion").textContent = `Version ${status.version}.`;
         const version = status?.update || "";
         document.getElementById("updateBanner").hidden = !version;
         if (version) document.getElementById("updateTitle").textContent = `Version ${version} is ready`;
@@ -965,10 +1152,9 @@
         let updated = 0;
         if (oldName) {
           state.maps.forEach(map => {
-            if (sameName(tidyGhostName(map.ghost), oldName)) {
-              map.ghost = newName;
-              updated += 1;
-            }
+            const runs = [map, ...map.extraRuns].filter(run => sameName(tidyGhostName(run.ghost), oldName));
+            runs.forEach(run => { run.ghost = newName; });
+            if (runs.length) updated += 1;
           });
         }
 
@@ -1065,6 +1251,24 @@
           saveState(autoBestInput.checked ? "Best now updates automatically" : "Best is now manual");
         });
 
+        const backToBackInput = document.getElementById("backToBackInput");
+        backToBackInput.checked = state.backToBack;
+        backToBackInput.addEventListener("change", () => {
+          Shared.setBackToBack(state, backToBackInput.checked);
+          document.getElementById("bestInput").value = state.best;
+          renderBackToBack();
+          saveState(state.backToBack ? "Back to back is on" : "Back to back is off");
+        });
+
+        document.getElementById("backToBackGoalInput").addEventListener("input", event => {
+          state.backToBackGoal = Shared.normalizeGoal(event.target.value);
+          retotalBest();
+          saveState(`Best is now out of ${Shared.runTotal(state)}`);
+        });
+        document.getElementById("backToBackGoalInput").addEventListener("change", event => {
+          event.target.value = state.backToBackGoal || "";
+        });
+
         const fontInput = document.getElementById("fontInput");
         fillFontSelect(fontInput, state.font, false);
         fontInput.addEventListener("change", () => {
@@ -1091,6 +1295,7 @@
         document.getElementById("titleInput").value = state.title;
         document.getElementById("bestInput").value = state.best;
         document.getElementById("autoBestInput").checked = state.autoBest;
+        document.getElementById("backToBackInput").checked = state.backToBack;
         document.getElementById("extraFontsInput").value = state.style.extraFonts;
         fillFontSelect(document.getElementById("fontInput"), state.font, false);
         syncCurrentToCompleted();
@@ -1110,10 +1315,26 @@
       function fillFontSelect(select, value, allowInherit) {
         const choices = fontChoices();
         if (value && !choices.includes(value)) choices.push(value);
+        const add = (label, name, family) => {
+          const option = new Option(label, name);
+          option.style.fontFamily = family;
+          select.appendChild(option);
+        };
         select.innerHTML = "";
-        if (allowInherit) select.appendChild(new Option("Same as global font", ""));
-        choices.forEach(name => select.appendChild(new Option(name, name)));
+        select.classList.add("font-select");
+        if (allowInherit) add("Same as global font", "", "var(--global-font)");
+        choices.forEach(name => add(name, name, fontFamily(name)));
         select.value = value;
+        showChosenFont(select);
+        select.onchange = () => showChosenFont(select);
+      }
+
+      const fontFamily = name => `"${Shared.cleanFontName(name)}", Arial, sans-serif`;
+
+      // The closed list shows the chosen name in its font too.
+      function showChosenFont(select) {
+        if (select.id === "fontInput") document.documentElement.style.setProperty("--global-font", fontFamily(select.value));
+        select.style.fontFamily = select.value ? fontFamily(select.value) : "var(--global-font)";
       }
 
       // ---------- styling ----------
@@ -1475,6 +1696,195 @@
         });
       }
 
+      // A ghost box with its drop-down of suggested names, used for a map's
+      // first ghost and for its back-to-back ghosts.
+      function ghostField({ value, title, placeholder, onType, onChoose }) {
+        const ghostWrap = el("div", { className: "ghost-field-wrap" });
+        const ghost = el("input", { type: "text", value, placeholder, title });
+        ghost.setAttribute("autocomplete", "off");
+        const ghostSuggestions = el("div", { className: "ghost-suggestions" });
+        ghostWrap.append(ghost, ghostSuggestions);
+
+        let activeSuggestionIndex = -1;
+
+        function matchingGhosts() {
+          const query = ghost.value.trim().toLowerCase();
+          const names = state.ghosts.filter(Boolean);
+          if (!query) return names;
+          return names.filter(name => name.toLowerCase().includes(query));
+        }
+
+        function closeGhostSuggestions() {
+          ghostSuggestions.classList.remove("visible");
+          ghostSuggestions.innerHTML = "";
+          activeSuggestionIndex = -1;
+        }
+
+        function chooseGhost(name) {
+          ghost.value = name;
+          closeGhostSuggestions();
+          onChoose(name);
+        }
+
+        function renderGhostSuggestions() {
+          const matches = matchingGhosts();
+          ghostSuggestions.innerHTML = "";
+          activeSuggestionIndex = -1;
+
+          if (!matches.length) {
+            closeGhostSuggestions();
+            return;
+          }
+
+          matches.forEach(name => {
+            const option = el("button", { type: "button", className: "ghost-suggestion", textContent: name });
+            option.addEventListener("mousedown", event => {
+              event.preventDefault();
+              chooseGhost(name);
+            });
+            ghostSuggestions.appendChild(option);
+          });
+
+          ghostSuggestions.classList.add("visible");
+        }
+
+        ghost.addEventListener("focus", renderGhostSuggestions);
+
+        ghost.addEventListener("input", () => {
+          onType(ghost.value);
+          renderGhostSuggestions();
+        });
+
+        ghost.addEventListener("keydown", event => {
+          const options = [...ghostSuggestions.querySelectorAll(".ghost-suggestion")];
+
+          if (event.key === "ArrowDown" && options.length) {
+            event.preventDefault();
+            activeSuggestionIndex = (activeSuggestionIndex + 1) % options.length;
+          } else if (event.key === "ArrowUp" && options.length) {
+            event.preventDefault();
+            activeSuggestionIndex =
+              (activeSuggestionIndex - 1 + options.length) % options.length;
+          } else if (event.key === "Enter" && activeSuggestionIndex >= 0) {
+            event.preventDefault();
+            chooseGhost(options[activeSuggestionIndex].textContent);
+            return;
+          } else if (event.key === "Escape") {
+            closeGhostSuggestions();
+            return;
+          } else {
+            return;
+          }
+
+          options.forEach((option, optionIndex) => {
+            option.classList.toggle("active", optionIndex === activeSuggestionIndex);
+          });
+
+          options[activeSuggestionIndex]?.scrollIntoView({ block: "nearest" });
+        });
+
+        ghost.addEventListener("blur", () => {
+          setTimeout(closeGhostSuggestions, 120);
+        });
+
+        return { ghost, ghostWrap };
+      }
+
+      function retotalBest() {
+        Shared.retotalBest(state);
+        document.getElementById("bestInput").value = state.best;
+      }
+
+      // The extra runs of every map, in a section of their own so the normal map
+      // list stays as it is. There is always one empty box ready for the next
+      // run, so any number can be added.
+      function renderBackToBack() {
+        const maps = state.maps.length;
+        document.getElementById("backToBackGoalRow").hidden = !state.backToBack;
+        const goalInput = document.getElementById("backToBackGoalInput");
+        goalInput.value = state.backToBackGoal || "";
+        goalInput.placeholder = String(maps);
+        document.getElementById("backToBackGoalHint").textContent =
+          `Best is shown out of this. ${maps * 2} is every map twice, ${maps * 3} is three times.`;
+
+        const container = document.getElementById("backToBackMaps");
+        container.innerHTML = "";
+        container.hidden = !state.backToBack;
+        if (!state.backToBack) return;
+
+        state.maps.forEach(map => {
+          const locked = map.status !== "completed";
+          const runsEl = el("div", { className: "extra-runs" });
+          const row = el("div", { className: "extra-row" }, el("strong", { textContent: map.name }), runsEl);
+          row.classList.toggle("locked", locked);
+          if (locked) row.title = "Complete this map once first";
+
+          const addNext = () => runsEl.append(extraRunField(map, Shared.nextExtraRun(map), addNext, locked));
+          map.extraRuns = Shared.normalizeExtraRuns(map.extraRuns);
+          map.extraRuns.filter(run => run.done)
+            .forEach(run => runsEl.append(extraRunField(map, run, addNext, locked)));
+          addNext();
+          container.append(row);
+        });
+      }
+
+      function extraRunField(map, run, addNext, locked) {
+        const number = map.extraRuns.indexOf(run) + 2;
+        const finish = () => {
+          if (run.done) return;
+          run.done = true;
+          remove.hidden = false;
+          addNext();
+        };
+
+        // Emptying the newest run takes it back off Current.
+        const unfinish = () => {
+          const position = map.extraRuns.indexOf(run);
+          if (!run.done || map.extraRuns.slice(position + 1).some(later => later.done)) return;
+          run.done = false;
+          remove.hidden = true;
+          map.extraRuns.length = position + 1;
+          while (field.nextSibling) field.nextSibling.remove();
+        };
+
+        const { ghost, ghostWrap } = ghostField({
+          value: run.ghost,
+          title: `Ghost on run ${number} of ${map.name}`,
+          placeholder: `Ghost ${number}`,
+          onChoose: name => {
+            run.ghost = name;
+            finish();
+            saveState(`${map.name} completed, run ${number}`);
+          },
+          onType: value => {
+            run.ghost = value;
+            if (value.trim() !== "") finish();
+            else unfinish();
+            saveState(value.trim() !== "" ? `${map.name} completed, run ${number}` : "Ghost cleared");
+          }
+        });
+
+        const bm = el("input", { type: "checkbox", checked: run.bloodMoon, disabled: locked });
+        bm.addEventListener("change", () => {
+          run.bloodMoon = bm.checked;
+          saveState(bm.checked ? "Blood Moon marked" : "Blood Moon removed");
+        });
+
+        const remove = el("button", { type: "button", className: "danger", textContent: "×", title: "Remove this run", disabled: locked, hidden: !run.done });
+        remove.addEventListener("click", () => {
+          map.extraRuns = map.extraRuns.filter(other => other !== run);
+          saveState("Run removed");
+          renderBackToBack();
+        });
+
+        ghost.disabled = locked;
+        const field = el("div", { className: "extra-run" },
+          ghostWrap,
+          el("label", { className: "bm-toggle", title: "Blood Moon" }, bm, el("span", { textContent: "BM" })),
+          remove);
+        return field;
+      }
+
       function renderMaps() {
         const container = document.getElementById("maps");
         container.innerHTML = "";
@@ -1547,20 +1957,32 @@
           name.value = map.name;
           name.title = "Map name";
 
-          const ghostWrap = document.createElement("div");
-          ghostWrap.className = "ghost-field-wrap";
+          const { ghost, ghostWrap } = ghostField({
+            value: map.ghost,
+            title: "Ghost name",
+            placeholder: "Ghost",
+            onChoose: name => {
+              state.maps[index].ghost = name;
+              state.maps[index].status = "completed";
+              setNextMapCurrent(index);
+              saveState(`${state.maps[index].name} completed`);
+              renderMaps();
+            },
+            onType: value => {
+              state.maps[index].ghost = value;
 
-          const ghost = document.createElement("input");
-          ghost.type = "text";
-          ghost.value = map.ghost;
-          ghost.placeholder = "Ghost";
-          ghost.title = "Ghost name";
-          ghost.setAttribute("autocomplete", "off");
+              // Any entered ghost marks the map complete and CURRENT updates
+              // automatically from the number of completed maps.
+              if (value.trim() !== "") {
+                state.maps[index].status = "completed";
+                status.value = "completed";
+                setNextMapCurrent(index);
+                renderBackToBack();
+              }
 
-          const ghostSuggestions = document.createElement("div");
-          ghostSuggestions.className = "ghost-suggestions";
-
-          ghostWrap.append(ghost, ghostSuggestions);
+              saveState(value.trim() !== "" ? `${state.maps[index].name} completed` : "Ghost cleared");
+            }
+          });
 
           const status = document.createElement("select");
           status.title = "Map status";
@@ -1598,114 +2020,8 @@
 
           name.addEventListener("input", () => {
             state.maps[index].name = name.value.toUpperCase();
+            renderBackToBack();
             saveState();
-          });
-
-          let activeSuggestionIndex = -1;
-
-          function matchingGhosts() {
-            const query = ghost.value.trim().toLowerCase();
-            const names = state.ghosts.filter(Boolean);
-            if (!query) return names;
-            return names.filter(name => name.toLowerCase().includes(query));
-          }
-
-          function closeGhostSuggestions() {
-            ghostSuggestions.classList.remove("visible");
-            ghostSuggestions.innerHTML = "";
-            activeSuggestionIndex = -1;
-          }
-
-          function chooseGhost(name) {
-            ghost.value = name;
-            state.maps[index].ghost = name;
-            state.maps[index].status = "completed";
-            status.value = "completed";
-            setNextMapCurrent(index);
-            closeGhostSuggestions();
-            saveState(`${state.maps[index].name} completed`);
-            renderMaps();
-          }
-
-          function renderGhostSuggestions() {
-            const matches = matchingGhosts();
-            ghostSuggestions.innerHTML = "";
-            activeSuggestionIndex = -1;
-
-            if (!matches.length) {
-              closeGhostSuggestions();
-              return;
-            }
-
-            matches.forEach(name => {
-              const option = document.createElement("button");
-              option.type = "button";
-              option.className = "ghost-suggestion";
-              option.textContent = name;
-
-              option.addEventListener("mousedown", event => {
-                event.preventDefault();
-                chooseGhost(name);
-              });
-
-              ghostSuggestions.appendChild(option);
-            });
-
-            ghostSuggestions.classList.add("visible");
-          }
-
-          ghost.addEventListener("focus", renderGhostSuggestions);
-
-          ghost.addEventListener("input", () => {
-            state.maps[index].ghost = ghost.value;
-
-            // Any entered ghost marks the map complete and CURRENT updates
-            // automatically from the number of completed maps.
-            if (ghost.value.trim() !== "") {
-              state.maps[index].status = "completed";
-              status.value = "completed";
-              setNextMapCurrent(index);
-            }
-
-            renderGhostSuggestions();
-
-            saveState(
-              ghost.value.trim() !== ""
-                ? `${state.maps[index].name} completed`
-                : "Ghost cleared"
-            );
-          });
-
-          ghost.addEventListener("keydown", event => {
-            const options = [...ghostSuggestions.querySelectorAll(".ghost-suggestion")];
-
-            if (event.key === "ArrowDown" && options.length) {
-              event.preventDefault();
-              activeSuggestionIndex = (activeSuggestionIndex + 1) % options.length;
-            } else if (event.key === "ArrowUp" && options.length) {
-              event.preventDefault();
-              activeSuggestionIndex =
-                (activeSuggestionIndex - 1 + options.length) % options.length;
-            } else if (event.key === "Enter" && activeSuggestionIndex >= 0) {
-              event.preventDefault();
-              chooseGhost(options[activeSuggestionIndex].textContent);
-              return;
-            } else if (event.key === "Escape") {
-              closeGhostSuggestions();
-              return;
-            } else {
-              return;
-            }
-
-            options.forEach((option, optionIndex) => {
-              option.classList.toggle("active", optionIndex === activeSuggestionIndex);
-            });
-
-            options[activeSuggestionIndex]?.scrollIntoView({ block: "nearest" });
-          });
-
-          ghost.addEventListener("blur", () => {
-            setTimeout(closeGhostSuggestions, 120);
           });
 
           status.addEventListener("change", () => {
@@ -1716,6 +2032,7 @@
               renderMaps();
               return;
             }
+            renderBackToBack();
             saveState();
           });
 
@@ -1745,10 +2062,12 @@
           row.append(dragHandle, name, ghostWrap, status, colour, bmLabel, remove);
           container.appendChild(row);
         });
+
+        renderBackToBack();
       }
 
       document.getElementById("addMap").addEventListener("click", () => {
-        state.maps.push({ name: "NEW MAP", ghost: "", status: "default", color: "", bloodMoon: false });
+        state.maps.push({ name: "NEW MAP", ghost: "", status: "default", color: "", bloodMoon: false, extraRuns: [] });
 
         // Keep newly-added maps in sync with the normal CURRENT progression.
         // If every existing map is complete, the new map becomes the next
@@ -1764,6 +2083,11 @@
         state.maps.forEach(map => {
           map.ghost = "";
           map.bloodMoon = false;
+          if (!state.backToBack) return;
+          map.extraRuns.forEach(run => {
+            run.ghost = "";
+            run.bloodMoon = false;
+          });
         });
         saveState("Ghost names and Blood Moon markers cleared");
         renderMaps();
@@ -1771,25 +2095,12 @@
 
       document.getElementById("shuffleMaps").addEventListener("click", () => {
         // Completed maps stay where they are; only the rest are shuffled.
-        const openSlots = state.maps
-          .map((map, index) => (map.status === "completed" ? -1 : index))
-          .filter(index => index >= 0);
-        if (openSlots.length < 2) {
+        const fresh = state.maps.every(map => map.status !== "completed");
+        if (!Shared.shuffleOpenMaps(state)) {
           flash("There are not enough unfinished maps to shuffle");
           return;
         }
-
-        const picked = openSlots.map(index => state.maps[index]);
-        for (let i = picked.length - 1; i > 0; i -= 1) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [picked[i], picked[j]] = [picked[j], picked[i]];
-        }
-        openSlots.forEach((slot, n) => {
-          state.maps[slot] = picked[n];
-        });
-
-        setNextMapCurrent();
-        saveState(openSlots.length === state.maps.length ? "Map order randomised" : "Remaining maps randomised");
+        saveState(fresh ? "Map order randomised" : "Remaining maps randomised");
         renderMaps();
       });
 
@@ -1798,11 +2109,7 @@
       function resetProgress(message) {
         // Reset only the current run. BEST and all permanent setup choices
         // are deliberately preserved.
-        state.maps.forEach((map, index) => {
-          map.ghost = "";
-          map.status = index === 0 ? "current" : "default";
-          map.bloodMoon = false;
-        });
+        Shared.clearProgress(state.maps);
         syncCurrentToCompleted();
         saveState(message);
         renderMaps();
@@ -1812,17 +2119,24 @@
 
       document.getElementById("resetProgress").addEventListener("click", () => {
         const completed = state.maps.filter(map => map.status === "completed");
-        const unfinished = state.maps.filter(map => map.status !== "completed");
-        const current = state.maps.find(map => map.status === "current");
+        const repeats = Shared.completedCount(state) - completed.length;
+        const repeat = Shared.currentRepeat(state);
+        // In a back-to-back round, the maps still to be repeated.
+        const unfinished = state.maps.filter(map => repeat
+          ? Shared.finishedRuns(state, map).length < repeat.round
+          : map.status !== "completed");
+        const current = repeat ? state.maps[repeat.index] : state.maps.find(map => map.status === "current");
 
         document.getElementById("endRunSummary").textContent =
-          `This run: ${completed.length} of ${state.maps.length} maps completed. Best is kept.`;
+          `This run: ${completed.length} of ${state.maps.length} maps completed${repeats ? `, plus ${repeats} back to back` : ""}. Best is kept.`;
 
         const mapSelect = document.getElementById("endRunMap");
         mapSelect.innerHTML = "";
         mapSelect.appendChild(new Option("Nowhere: every map was completed", ""));
         unfinished.forEach(map => mapSelect.appendChild(new Option(map.name, map.name)));
-        mapSelect.value = unfinished.length ? (current || unfinished[0]).name : "";
+        // A back-to-back round that was never started is not where the run ended.
+        const started = !repeat || Shared.repeatStarted(state);
+        mapSelect.value = unfinished.length && started ? (current || unfinished[0]).name : "";
 
         const ghostOptions = document.getElementById("endRunGhosts");
         ghostOptions.innerHTML = "";
@@ -1842,17 +2156,17 @@
 
       document.getElementById("endRunLog").addEventListener("click", async () => {
         const endedOn = document.getElementById("endRunMap").value;
-        const completed = state.maps.filter(map => map.status === "completed");
+        const completed = Shared.finishedRunList(state);
         const result = await api("/history", {
           action: "add",
           run: {
             completed: completed.length,
-            total: state.maps.length,
-            finished: endedOn === "",
+            total: Shared.runTotal(state),
+            finished: endedOn === "" || Shared.everyMapDone(state),
             endedOn,
             endedBy: tidyGhostName(document.getElementById("endRunGhost").value),
             note: document.getElementById("endRunNote").value,
-            maps: completed.map(map => ({ name: map.name, ghost: map.ghost, bloodMoon: map.bloodMoon }))
+            maps: completed
           }
         });
         if (!result?.ok) {
@@ -1976,13 +2290,10 @@
         const shared = clone({ ...state, ghosts: state.ghosts.filter(Boolean) });
         if (!document.getElementById("exportProgress").checked) {
           // Share the setup, not the run: clear ghosts, ticks and the record.
-          shared.maps.forEach((map, index) => {
-            map.ghost = "";
-            map.status = index === 0 ? "current" : "default";
-            map.bloodMoon = false;
-          });
+          Shared.clearProgress(shared.maps);
           shared.current = "0";
-          shared.best = `0/${shared.maps.length}`;
+          shared.parkedBest = "";
+          shared.best = `0/${Shared.runTotal(shared)}`;
         }
 
         const file = {
@@ -2171,9 +2482,11 @@
             }
           });
 
+          const endedAt = [run.endedOn, run.endedBy && `(${run.endedBy})`].filter(Boolean).join(" ");
+          // A back-to-back run can finish the list and still end on a map.
           const ended = run.finished
-            ? "Completed every map"
-            : [run.endedOn, run.endedBy && `(${run.endedBy})`].filter(Boolean).join(" ") || "Not recorded";
+            ? ["Completed every map", run.endedOn && endedAt].filter(Boolean).join(", then ")
+            : endedAt || "Not recorded";
           const row = el("tr", {}, el("td", { textContent: whenText(run.endedAt) }));
           if (showProfile) row.append(el("td", { textContent: run.profile || "" }));
           row.append(
@@ -2215,7 +2528,7 @@
         if (!confirm("Reset this profile's text, colours, styling, maps, ghost names and progress? A backup is kept under Profiles.")) return;
         await flushSaves();
         await api("/backups", { action: "create", reason: "Before factory reset" });
-        state = clone(defaults);
+        state = normalize(clone(defaults));
         renderAll();
         await saveState("Factory reset complete");
         refreshBackups();
@@ -2243,6 +2556,7 @@
         await saveState("");
         listenForOutsideChanges();
         refreshUpdateBanner();
+        showUnreadNotes();
       })();
     })();
   </script>

@@ -2,7 +2,7 @@
 // Runs the local overlay server in the background, shows the control panel
 // in its own window, and lives in the system tray while OBS reads the overlay.
 
-const { app, BrowserWindow, Tray, Menu, dialog, clipboard, nativeImage, shell } = require("electron");
+const { app, BrowserWindow, Tray, Menu, dialog, clipboard, nativeImage, nativeTheme, shell } = require("electron");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -53,6 +53,9 @@ if (process.env.CHALLENGE_OVERLAY_DATA) {
 let statePath = "";
 let profilesPath = "";
 let historyPath = "";
+let settingsPath = "";
+// True when the app has never been used on this PC before.
+let firstRun = false;
 let backupsDir = "";
 let lastBackupAt = 0;
 let server = null;
@@ -88,6 +91,7 @@ function initStorage() {
   statePath = path.join(dataDir, "state.json");
   profilesPath = path.join(dataDir, "profiles.json");
   historyPath = path.join(dataDir, "history.json");
+  settingsPath = path.join(dataDir, "settings.json");
   backupsDir = path.join(dataDir, "backups");
   fs.mkdirSync(dataDir, { recursive: true });
   if (fs.existsSync(statePath)) return;
@@ -95,7 +99,64 @@ function initStorage() {
   // First run: carry settings over from the old app name if they exist.
   // Otherwise start empty and let the pages fill in their defaults.
   const oldState = readJsonFile(path.join(app.getPath("appData"), OLD_APP_NAME, "state.json"), null);
+  firstRun = !isObject(oldState);
   writeJsonFile(statePath, isObject(oldState) ? oldState : {});
+}
+
+// ---------- app settings (the same for every profile) ----------
+
+let darkMode = false;
+// The newest version whose patch notes have been read.
+let notesSeen = "";
+
+const saveSettings = () => writeJsonFile(settingsPath, { darkMode, notesSeen });
+
+// Also darkens what Windows draws: the title bar, menus and message boxes.
+function applyDarkMode(on) {
+  darkMode = on;
+  nativeTheme.themeSource = on ? "dark" : "system";
+  if (win) win.setBackgroundColor(windowColour());
+}
+
+const windowColour = () => (darkMode ? "#121214" : "#e7e7e7");
+
+function loadSettings() {
+  const settings = readJsonFile(settingsPath, null);
+  applyDarkMode(Boolean(isObject(settings) && settings.darkMode));
+  notesSeen = shortText(isObject(settings) && settings.notesSeen, 20);
+  // Nothing is new to someone who has only just installed the app.
+  if (firstRun) {
+    notesSeen = app.getVersion();
+    saveSettings();
+  }
+}
+
+function handleSettings(body) {
+  if (typeof body.darkMode === "boolean") applyDarkMode(body.darkMode);
+  else if (body.notesSeen === true) notesSeen = app.getVersion();
+  else return { ok: false, error: "Unknown request" };
+  saveSettings();
+  return { ok: true, darkMode };
+}
+
+// ---------- patch notes ----------
+// web/patch-notes.json lists what changed in each version, newest first. The
+// control panel shows the unread ones once, the first time it is opened after
+// an update. A version with no entry shows nothing.
+
+function newerVersion(a, b) {
+  const parts = version => version.split("-")[0].split(".").map(Number);
+  const [left, right] = [parts(a), parts(b)];
+  const index = left.findIndex((part, n) => part !== (right[n] || 0));
+  return index !== -1 && left[index] > (right[index] || 0);
+}
+
+function patchNotes() {
+  const all = readJsonFile(path.join(WEB_DIR, "patch-notes.json"), []);
+  // Someone who skipped a few updates gets all of them. With no record of what
+  // was read (before 7.6.0), only the newest.
+  const unread = notesSeen ? all.filter(entry => newerVersion(entry.version, notesSeen)) : all.slice(0, 1);
+  return { ok: true, unread, latest: all.slice(0, 1) };
 }
 
 // ---------- state (the active profile) ----------
@@ -141,18 +202,21 @@ function statusNow() {
 }
 
 function logRun(state, details) {
-  const completed = state.maps.filter(map => map.status === "completed");
-  const index = Shared.currentMapIndex(state);
+  const completed = Shared.finishedRunList(state);
+  const finished = Shared.everyMapDone(state);
+  // A back-to-back round that was never started is not where the run ended.
+  const started = !finished || Shared.repeatStarted(state) || Boolean(details.endedBy);
+  const index = started ? Shared.currentMapIndex(state) : -1;
   return handleHistory({
     action: "add",
     run: {
       completed: completed.length,
-      total: state.maps.length,
-      finished: index === -1,
+      total: Shared.runTotal(state),
+      finished,
       endedOn: index === -1 ? "" : state.maps[index].name,
       endedBy: details.endedBy,
       note: details.note,
-      maps: completed.map(map => ({ name: map.name, ghost: map.ghost, bloodMoon: map.bloodMoon }))
+      maps: completed
     }
   });
 }
@@ -332,7 +396,7 @@ function handleHistory(body) {
       endedOn: shortText(run.endedOn, 60),
       endedBy: shortText(run.endedBy, 60),
       note: shortText(run.note, 300),
-      maps: (Array.isArray(run.maps) ? run.maps : []).slice(0, 200).map(map => ({
+      maps: (Array.isArray(run.maps) ? run.maps : []).slice(0, 2000).map(map => ({
         name: shortText(map && map.name, 60),
         ghost: shortText(map && map.ghost, 60),
         bloodMoon: Boolean(map && map.bloodMoon)
@@ -391,8 +455,8 @@ function listBackups() {
       savedAt: String(backup.savedAt ?? ""),
       reason: String(backup.reason ?? ""),
       profile: String(backup.profile ?? ""),
-      completed: maps.filter(map => map && map.status === "completed").length,
-      total: maps.length
+      completed: Shared.completedCount({ ...backup.state, maps: maps.filter(isObject) }),
+      total: maps.length ? Shared.runTotal({ ...backup.state, maps }) : 0
     };
   });
 }
@@ -483,6 +547,7 @@ const POST_ROUTES = {
     return { ok: true };
   },
   "/profiles": handleProfiles,
+  "/settings": handleSettings,
   "/history": handleHistory,
   "/backups": handleBackups,
   "/action": handleAction,
@@ -492,6 +557,7 @@ const POST_ROUTES = {
 const GET_ROUTES = {
   "/state": () => currentState(),
   "/status": statusNow,
+  "/patch-notes": patchNotes,
   "/profiles": () => profileSummary(loadProfiles()),
   "/history": () => ({ ok: true, runs: loadHistory() }),
   "/backups": () => ({ ok: true, backups: listBackups() })
@@ -524,7 +590,11 @@ async function handleRequest(req, res) {
 
   if (req.method === "GET" && PAGES[pathname]) {
     const [file, contentType] = PAGES[pathname];
-    return send(res, 200, contentType, fs.readFileSync(path.join(WEB_DIR, file)));
+    let page = fs.readFileSync(path.join(WEB_DIR, file));
+    if (darkMode && file === "megapoc-controls.html") {
+      page = page.toString("utf8").replace("<html lang=\"en\">", "<html lang=\"en\" data-theme=\"dark\">");
+    }
+    return send(res, 200, contentType, page);
   }
 
   // The bundled fonts: /fonts/fonts.css and the font files it names.
@@ -571,7 +641,7 @@ function createWindow(show) {
     show: false,
     title: APP_NAME,
     icon: ICON_PATH,
-    backgroundColor: "#e7e7e7",
+    backgroundColor: windowColour(),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -762,6 +832,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     app.setAppUserModelId("com.challenge.overlay");
     initStorage();
+    loadSettings();
 
     try {
       await startServer();

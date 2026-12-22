@@ -100,6 +100,14 @@
       text-shadow: var(--shadow);
     }
 
+    /* On the right, anything wider than the canvas runs off the left side, so
+       the text always ends at the right edge. */
+    body[data-align="right"] .overlay {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+    }
+
     .title {
       margin: 0 0 var(--title-gap) 0;
       color: var(--title);
@@ -166,8 +174,11 @@
 
     .map-row.current-map { color: var(--current-map); }
     .map-row.completed { color: var(--complete); }
+    /* The map being repeated in a back-to-back round. */
+    .map-row.repeating { color: var(--current-map); }
     .map-row.custom-color { color: var(--row-color); }
-    .map-row.blood-moon { color: var(--blood-moon) !important; }
+    .map-row.blood-moon,
+    .map-row .blood-moon { color: var(--blood-moon) !important; }
 
     .map-name { flex: 0 0 auto; }
     .dash { margin: 0 9px; opacity: .95; }
@@ -187,6 +198,14 @@
 
     /* Keeps (BM) markers lined up after short ghost names when left-aligned. */
     body[data-align="left"] .ghost { min-width: 90px; }
+    /* Another ghost follows, so its dash sits right after the name. */
+    body[data-align="left"] .ghost.followed { min-width: 0; }
+
+    /* Back to back: a long line of ghosts carries on underneath instead of
+       running off the canvas. */
+    .one-run { flex: 0 0 auto; white-space: nowrap; }
+    body.back-to-back .map-row { flex-wrap: wrap; }
+    body.back-to-back .map-row > :not(.dash) { min-height: var(--row-h); }
 
     .blood-moon-marker {
       margin-left: 9px;
@@ -249,6 +268,8 @@
       let lastJson = "";
       // The Best number last shown, so a new record can be spotted.
       let shownBest = null;
+      // Whether a back-to-back round was under way when a double-click began.
+      let repeatingAtClick = false;
 
       const leadingNumber = text => {
         const match = /^\s*(\d+)/.exec(String(text));
@@ -265,20 +286,22 @@
           ghost: String(map.ghost || ""),
           status: ["default", "current", "completed"].includes(map.status) ? map.status : "default",
           color: String(map.color || ""),
-          bloodMoon: Boolean(map.bloodMoon)
+          bloodMoon: Boolean(map.bloodMoon),
+          extraRuns: Shared.normalizeExtraRuns(map.extraRuns)
         }));
         safe.title = String(safe.title ?? defaults.title);
         safe.best = String(safe.best ?? defaults.best);
         safe.current = String(safe.current ?? defaults.current);
         safe.font = String(safe.font ?? defaults.font);
         safe.autoBest = Boolean(safe.autoBest);
+        safe.backToBack = Boolean(safe.backToBack);
+        safe.backToBackGoal = Shared.normalizeGoal(safe.backToBackGoal);
+        safe.parkedBest = String(safe.parkedBest ?? "");
         return safe;
       }
 
       function syncCurrentToCompleted() {
-        state.current = String(
-          state.maps.filter(map => map.status === "completed").length
-        );
+        state.current = String(Shared.completedCount(state));
         Shared.applyAutoBest(state);
       }
 
@@ -379,7 +402,7 @@
 
         document.getElementById("currentLabel").textContent = s.currentLabel ? s.currentLabel + " " : "";
         document.getElementById("currentValue").textContent =
-          Shared.currentText(state.current, s.currentSuffix, state.maps.length);
+          Shared.currentText(state.current, s.currentSuffix, Shared.runTotal(state));
         document.getElementById("currentRow").hidden = !s.showCurrent;
 
         document.getElementById("scores").hidden = !s.showBest && !s.showCurrent;
@@ -389,12 +412,21 @@
         const mapsEl = document.getElementById("maps");
         mapsEl.innerHTML = "";
 
+        const repeat = Shared.currentRepeat(state);
+        document.body.classList.toggle("back-to-back", state.backToBack);
+
         state.maps.forEach((map, index) => {
+          const runs = Shared.finishedRuns(state, map);
+          const repeating = repeat?.index === index;
           const row = document.createElement("li");
           row.className = "map-row";
           if (map.status === "current") row.classList.add("current-map");
           if (map.status === "completed") row.classList.add("completed");
-          if (map.bloodMoon) row.classList.add("blood-moon");
+          if (repeating) row.classList.add("repeating");
+          // A map played once turns red as a whole. Once it is repeated, only
+          // the ghosts that were a Blood Moon do.
+          const redPerGhost = repeating || runs.length > 1;
+          if (map.bloodMoon && !redPerGhost) row.classList.add("blood-moon");
           if (map.color) {
             row.classList.add("custom-color");
             row.style.setProperty("--row-color", map.color);
@@ -408,26 +440,46 @@
 
           // A separator is created only for a genuinely completed map that
           // also has a ghost name. Default/current rows contain no dash node.
-          if (s.showGhosts && map.status === "completed" && map.ghost.trim() !== "") {
+          // Back-to-back runs add their ghosts after the first, each with its
+          // own dash: "TANGLEWOOD – KORMOS – GALLU".
+          const named = s.showGhosts ? runs.filter(run => run.ghost.trim() !== "") : [];
+          named.forEach((run, position) => {
             const dash = document.createElement("span");
             dash.className = "dash";
             dash.textContent = s.separator;
 
             const ghost = document.createElement("span");
             ghost.className = "ghost";
-            ghost.textContent = map.ghost;
+            if (position < named.length - 1) ghost.classList.add("followed");
+            ghost.textContent = run.ghost;
 
-            row.append(dash, ghost);
+            if (run.bloodMoon && redPerGhost) {
+              dash.classList.add("blood-moon");
+              ghost.classList.add("blood-moon");
+            }
 
-            if (map.bloodMoon && s.bloodMoonMarker) {
+            // Back to back, each run stays in one piece when a long row wraps.
+            const target = state.backToBack ? document.createElement("span") : row;
+            if (state.backToBack) {
+              target.className = "one-run";
+              row.append(target);
+            }
+            target.append(dash, ghost);
+
+            if (run.bloodMoon && s.bloodMoonMarker) {
               const bmMarker = document.createElement("span");
               bmMarker.className = "blood-moon-marker";
               bmMarker.textContent = s.bloodMoonMarker;
-              row.appendChild(bmMarker);
+              if (redPerGhost) bmMarker.classList.add("blood-moon");
+              target.appendChild(bmMarker);
             }
-          }
+          });
 
-          row.addEventListener("click", async () => {
+          row.addEventListener("click", async event => {
+            if (event.detail <= 1) repeatingAtClick = Boolean(Shared.currentRepeat(state));
+            // Once a back-to-back round is under way, a stray click must not
+            // undo a map. Double-click still completes one.
+            if (Shared.currentRepeat(state)) return;
             const cycle = { default: "current", current: "completed", completed: "default" };
             state.maps[index].status = cycle[state.maps[index].status] || "current";
             await saveState();
@@ -437,6 +489,13 @@
           row.addEventListener("dblclick", async event => {
             event.preventDefault();
             event.stopPropagation();
+            // Decided at the first click: the pair itself may finish the round.
+            if (repeatingAtClick) {
+              Shared.nextExtraRun(state.maps[index]).done = true;
+              await saveState();
+              render();
+              return;
+            }
             state.maps[index].status = "completed";
             await saveState();
             render();
@@ -454,9 +513,7 @@
           const response = await fetch("/state?t=" + Date.now(), { cache: "no-store" });
           if (!response.ok) return;
           const data = normalize(await response.json());
-          data.current = String(
-            data.maps.filter(map => map.status === "completed").length
-          );
+          data.current = String(Shared.completedCount(data));
           const json = JSON.stringify(data);
           if (json !== lastJson) {
             state = data;
@@ -493,6 +550,16 @@
       try {
         const events = new EventSource("/events");
         events.onmessage = loadState;
+        // OBS keeps this page open while the app restarts. After an update the
+        // link comes back from a newer app, so load the newer overlay too.
+        let appVersion = "";
+        events.onopen = async () => {
+          try {
+            const { version } = await (await fetch("/status", { cache: "no-store" })).json();
+            if (appVersion && version && version !== appVersion) location.reload();
+            appVersion = version || appVersion;
+          } catch {}
+        };
       } catch {}
       setInterval(loadState, 2000);
     })();

@@ -1,0 +1,27 @@
+[
+  {
+    "version": "7.6.0",
+    "notes": [
+      {
+        "title": "Back to back runs",
+        "text": "Finished every map and going again? Tick \"Going back to back\" under the map list. You can add as many extra ghosts to each map as you like, Current keeps counting past the last map, and you can set the number you are going for, such as 34. It is off unless you tick it."
+      },
+      {
+        "title": "Dark mode",
+        "text": "Tick \"Dark mode\" at the top of the app. It covers every tab, and does not change your stream overlay."
+      },
+      {
+        "title": "53 new fonts",
+        "text": "There are now 77 to choose from, and every name in the font lists is shown in its own font."
+      },
+      {
+        "title": "Fix for overlays on the right",
+        "text": "With Alignment set to Right, long text no longer gets cut off at the right edge."
+      },
+      {
+        "title": "Using OBS?",
+        "text": "If OBS was open while the app updated, right-click your overlay source and choose Refresh once. From now on it does this by itself."
+      }
+    ]
+  }
+]

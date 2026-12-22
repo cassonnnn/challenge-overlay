@@ -3,7 +3,10 @@
 // contacts Google, and works with no internet connection.
 //
 // Also downloads each font's licence, which must travel with the font files.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+//
+// Fonts already in web/fonts are left exactly as they are, so nobody's overlay
+// changes when more are added. To fetch one again, delete web/fonts first.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,24 +17,32 @@ const { fonts } = require("./web/shared.js");
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = join(here, "web", "fonts");
 const licenceDir = join(outDir, "licences");
-rmSync(outDir, { recursive: true, force: true });
 mkdirSync(licenceDir, { recursive: true });
 
-// Families that come in regular and bold; the rest only have one weight.
-const twoWeights = new Set(["Fredoka", "Inter", "Montserrat", "Orbitron", "Oswald", "Poppins", "Roboto Condensed", "Rubik", "Teko"]);
 // Western European text only; other alphabets would triple the download.
 const subsets = new Set(["latin", "latin-ext"]);
 // A current browser name, so Google answers with compact .woff2 files.
 const browser = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 
-const query = fonts
-  .map(name => `family=${name.replace(/ /g, "+")}${twoWeights.has(name) ? ":wght@400;700" : ""}`)
-  .join("&");
-const css = await (await fetch(`https://fonts.googleapis.com/css2?${query}&display=swap`, { headers: { "User-Agent": browser } })).text();
+const cssFile = join(outDir, "fonts.css");
+let localCss = existsSync(cssFile)
+  ? readFileSync(cssFile, "utf8")
+  : "/* Fonts bundled with Challenge Overlay. Licences are in the licences folder. */\n";
+const found = new Set([...localCss.matchAll(/font-family:\s*'([^']+)'/g)].map(match => match[1]));
+const wanted = fonts.filter(name => !found.has(name));
+
+// Regular and bold where the font has both, otherwise its only weight.
+async function googleCss(family) {
+  for (const weights of [":wght@400;700", ""]) {
+    const address = `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}${weights}&display=swap`;
+    const response = await fetch(address, { headers: { "User-Agent": browser } });
+    if (response.ok) return response.text();
+  }
+  return "";
+}
+const css = (await Promise.all(wanted.map(googleCss))).join("\n");
 
 const saved = new Map(); // remote address -> local file name
-let localCss = "/* Fonts bundled with Challenge Overlay. Licences are in the licences folder. */\n";
-const found = new Set();
 
 for (const [, subset, block] of css.matchAll(/\/\* ([\w-]+) \*\/\s*@font-face\s*\{([^}]*)\}/g)) {
   if (!subsets.has(subset)) continue;
@@ -47,7 +58,7 @@ for (const [, subset, block] of css.matchAll(/\/\* ([\w-]+) \*\/\s*@font-face\s*
   }
   localCss += `/* ${subset} */\n@font-face {${block.replace(address, `/fonts/${saved.get(address)}`)}}\n`;
 }
-writeFileSync(join(outDir, "fonts.css"), localCss, "utf8");
+writeFileSync(cssFile, localCss, "utf8");
 
 // Licences, from Google's public font repository.
 const licences = [];
@@ -74,7 +85,7 @@ writeFileSync(join(outDir, "LICENCES.txt"),
 
 const missingFonts = fonts.filter(name => !found.has(name));
 const missingLicences = licences.filter(item => !item.kind).map(item => item.family);
-console.log(`font files: ${saved.size}`);
+console.log(`new font files: ${saved.size}`);
 console.log(`families bundled: ${found.size} of ${fonts.length}${missingFonts.length ? ` (missing: ${missingFonts.join(", ")})` : ""}`);
 console.log(`licences: ${licences.length - missingLicences.length} of ${licences.length}${missingLicences.length ? ` (missing: ${missingLicences.join(", ")})` : ""}`);
 console.log(licences.map(item => `${item.family}=${item.kind.split(" ")[0] || "?"}`).join(", "));

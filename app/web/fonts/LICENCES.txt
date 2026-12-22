@@ -2,26 +2,79 @@ Challenge Overlay includes these fonts. Each is free to use and to share under t
 The full licence text for each font is in the licences folder next to this file.
 
 Concert One: SIL Open Font License 1.1
+Abril Fatface: SIL Open Font License 1.1
+Alfa Slab One: SIL Open Font License 1.1
 Anton: SIL Open Font License 1.1
+Architects Daughter: SIL Open Font License 1.1
+Archivo Black: SIL Open Font License 1.1
+Audiowide: SIL Open Font License 1.1
 Bangers: SIL Open Font License 1.1
+Barlow Condensed: SIL Open Font License 1.1
 Bebas Neue: SIL Open Font License 1.1
 Black Ops One: SIL Open Font License 1.1
+Bungee: SIL Open Font License 1.1
 Butcherman: SIL Open Font License 1.1
+Caveat: SIL Open Font License 1.1
+Chakra Petch: SIL Open Font License 1.1
+Changa One: SIL Open Font License 1.1
+Cinzel: SIL Open Font License 1.1
+Comfortaa: SIL Open Font License 1.1
+Comic Neue: SIL Open Font License 1.1
 Creepster: SIL Open Font License 1.1
+Eater: SIL Open Font License 1.1
+Exo 2: SIL Open Font License 1.1
+Fjalla One: SIL Open Font License 1.1
 Fredoka: SIL Open Font License 1.1
+Frijole: SIL Open Font License 1.1
+Fugaz One: SIL Open Font License 1.1
+Gloria Hallelujah: SIL Open Font License 1.1
+Griffy: SIL Open Font License 1.1
+Henny Penny: SIL Open Font License 1.1
 Inter: SIL Open Font License 1.1
+Jolly Lodger: SIL Open Font License 1.1
+Kanit: SIL Open Font License 1.1
+Lacquer: SIL Open Font License 1.1
+Lexend: SIL Open Font License 1.1
+Lilita One: SIL Open Font License 1.1
+Lobster: SIL Open Font License 1.1
 Luckiest Guy: Apache License 2.0
+MedievalSharp: SIL Open Font License 1.1
+Metal Mania: SIL Open Font License 1.1
 Montserrat: SIL Open Font License 1.1
+Mystery Quest: SIL Open Font License 1.1
+New Rocker: SIL Open Font License 1.1
 Nosifer: SIL Open Font License 1.1
+Nunito: SIL Open Font License 1.1
 Orbitron: SIL Open Font License 1.1
 Oswald: SIL Open Font License 1.1
+Pacifico: SIL Open Font License 1.1
+Passion One: SIL Open Font License 1.1
+Patrick Hand: SIL Open Font License 1.1
 Permanent Marker: Apache License 2.0
+Pirata One: SIL Open Font License 1.1
+Playfair Display: SIL Open Font License 1.1
 Poppins: SIL Open Font License 1.1
 Press Start 2P: SIL Open Font License 1.1
+Rajdhani: SIL Open Font License 1.1
 Righteous: SIL Open Font License 1.1
 Roboto Condensed: SIL Open Font License 1.1
+Rock Salt: Apache License 2.0
 Rubik: SIL Open Font License 1.1
+Rubik Distressed: SIL Open Font License 1.1
+Rubik Glitch: SIL Open Font License 1.1
+Rubik Mono One: SIL Open Font License 1.1
+Rubik Wet Paint: SIL Open Font License 1.1
 Russo One: SIL Open Font License 1.1
+Rye: SIL Open Font License 1.1
+Satisfy: Apache License 2.0
+Shadows Into Light: SIL Open Font License 1.1
+Share Tech Mono: SIL Open Font License 1.1
+Sigmar One: SIL Open Font License 1.1
+Silkscreen: SIL Open Font License 1.1
 Special Elite: Apache License 2.0
 Staatliches: SIL Open Font License 1.1
 Teko: SIL Open Font License 1.1
+Titan One: SIL Open Font License 1.1
+Ultra: Apache License 2.0
+Uncial Antiqua: SIL Open Font License 1.1
+VT323: SIL Open Font License 1.1
